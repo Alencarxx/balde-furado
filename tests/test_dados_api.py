@@ -229,3 +229,11 @@ def test_api_rejeita_lista_acima_do_limite(campo):
     with pytest.raises(ValidationError) as erro:
         PedidoAnalise.model_validate(dados)
     assert erro.value.errors()[0]["type"] == "too_long"
+
+
+def test_recusa_codigo_longo_no_arquivo():
+    from estanque.dados import ErroNosDados, gerar_ficticios
+    from estanque.planilhas import ler_arquivo
+    conteudo = gerar_ficticios(1, False).assign(cliente_id="x" * 65).to_csv(index=False).encode()
+    with pytest.raises(ErroNosDados, match="até 64"):
+        ler_arquivo("a.csv", conteudo)

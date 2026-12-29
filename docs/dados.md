@@ -19,7 +19,8 @@ Baixe os modelos de [histórico](http://localhost:8000/modelos/historico.xlsx) e
 
 - Excel `.xlsx` com o cabeçalho na primeira linha da primeira aba, até 100 colunas e 200 MB descompactados. Cole os valores das fórmulas para garantir que o resultado esteja disponível.
 - CSV com cabeçalho, de preferência em UTF-8. Separe as colunas com ponto e vírgula se usar vírgula decimal, como em `399,90`. Também é aceita a forma `399.90`.
-- Até 50.000 clientes por arquivo e 20 MB por envio, somando os dois arquivos e os demais campos do formulário.
+- Até 50.000 clientes por arquivo e 20 MB por envio no computador local. Na versão publicada na Vercel, 10.000 clientes e 4 MB. O envio soma os dois arquivos e os demais campos do formulário.
+- `cliente_id` com até 64 caracteres.
 - Use números não negativos, sem símbolos de moeda ou de porcentagem. Em campos de contagem, informe zero quando não houve ocorrências.
 
 ## Dicionário das duas tabelas

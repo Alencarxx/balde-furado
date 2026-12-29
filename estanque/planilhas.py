@@ -14,6 +14,7 @@ from estanque.dados import ErroNosDados, gerar_ficticios, ler_csv
 from estanque.relatorio import MAX_LINHAS
 
 MAX_COLUNAS = 100
+MAX_CODIGO = 64
 MAX_DESCOMPACTADO = 200 * 1024 * 1024
 
 
@@ -70,6 +71,8 @@ def ler_arquivo(nome: str, conteudo: bytes) -> pd.DataFrame:
         raise ErroNosDados("Há nomes de colunas repetidos no cabeçalho.")
     if "cliente_id" in tabela:
         tabela["cliente_id"] = tabela["cliente_id"].astype("string").str.strip().replace("", pd.NA)
+        if (tabela["cliente_id"].str.len() > MAX_CODIGO).any():
+            raise ErroNosDados(f"Use códigos em cliente_id com até {MAX_CODIGO} caracteres.")
     return tabela
 
 

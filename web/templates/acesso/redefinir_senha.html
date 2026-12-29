@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Criar senha nova · Estanque{% endblock %}
+{% block conteudo %}
+<section class="cartao tela-acesso">
+  <h1>Criar senha nova</h1>
+  {% if invalido %}
+  <p class="aviso aviso-erro" role="alert">Este link não vale mais: ele venceu, já foi usado ou está incompleto.</p>
+  <p><a href="/esqueci-senha">Pedir um link novo</a></p>
+  {% else %}
+  {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+  <noscript><p class="aviso aviso-erro">Ative o JavaScript do navegador para usar este link.</p></noscript>
+  <form method="post" action="/redefinir-senha">
+    <input type="hidden" name="token" id="token" value="{{ token or '' }}">
+    <label class="campo">Nova senha (12 caracteres ou mais)
+      <input type="password" name="nova_senha" minlength="12" maxlength="200" autocomplete="new-password" required autofocus></label>
+    <label class="campo">Repita a nova senha
+      <input type="password" name="confirmacao" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+    <button class="botao">Salvar nova senha</button>
+  </form>
+  {% endif %}
+  <p><a href="/entrar">Voltar para a tela de entrar</a></p>
+</section>
+{% endblock %}
+{% block scripts %}{% if not invalido %}<script>{{ script|safe }}</script>{% endif %}{% endblock %}

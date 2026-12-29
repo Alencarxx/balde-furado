@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block titulo %}{{ "Demonstração" if demonstracao else "Painel" }} · Estanque{% endblock %}
+
+{% block conteudo %}
+{% if demonstracao %}
+<p class="faixa-demonstracao">Dados fictícios: servem para mostrar o sistema, não como resultado.</p>
+{% endif %}
+
+<div class="cabecalho">
+  <div>
+    <h1>{{ "Demonstração do painel" if demonstracao else "Painel" }}</h1>
+    {% if descricao %}<p class="texto-suave">{{ descricao }}</p>{% endif %}
+  </div>
+  {% if demonstracao %}
+  <a class="botao-secundario" href="/entrar">Entrar</a>
+  {% elif anteriores and anteriores|length > 1 %}
+  <form class="seletor" method="get" action="/painel">
+    <label for="analise">Análise</label>
+    <select id="analise" name="analise">
+      {% for a in anteriores %}
+      <option value="{{ a.id }}" {% if a.id == analise_id %}selected{% endif %}>{{ a.rotulo }}</option>
+      {% endfor %}
+    </select>
+    <button class="botao-secundario">Ver</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not relatorio %}
+<section class="cartao vazio">
+  <h2>Ainda não há análises</h2>
+  <p class="texto-suave">Importe o histórico e a lista de clientes atuais para ver quem está em risco.</p>
+  <a class="botao" href="/importar">Importar dados</a>
+</section>
+{% else %}
+{% set historico = relatorio.historico %}
+{% set previsao = relatorio.previsao %}
+
+{% if relatorio.aviso %}<p class="aviso" role="note">{{ relatorio.aviso }}</p>{% endif %}
+
+<section class="grade indicadores" aria-label="Indicadores">
+  <div class="cartao indicador">
+    <h2>Receita mensal</h2>
+    <p class="valor">{{ relatorio.atuais.mrr|reais }}</p>
+    <p class="texto-suave">dos clientes atuais</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Receita em risco</h2>
+    <p class="valor">{{ previsao.mrr_em_risco|reais if previsao else "—" }}</p>
+    <p class="texto-suave">{{ "por mês, segundo a previsão" if previsao else "sem previsão nesta análise" }}</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Clientes atuais</h2>
+    <p class="valor">{{ inteiro(relatorio.atuais.clientes) }}</p>
+    <p class="texto-suave">na última lista analisada</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Taxa histórica de cancelamento</h2>
+    <p class="valor">{{ porcento1(historico.taxa) }}</p>
+    <p class="texto-suave">{{ inteiro(historico.cancelamentos) }} de {{ inteiro(historico.clientes) }} clientes</p>
+  </div>
+</section>
+
+<div class="grade dupla">
+  <section class="cartao grafico" data-grafico="barras" data-fonte="furos">
+    <h2>Receita em risco por furo</h2>
+    <p class="texto-suave">Receita mensal em risco, pelo sinal principal de cada cliente.</p>
+    {% if previsao %}
+    <div class="grafico-area"></div>
+    <button type="button" class="botao-secundario ver-tabela" aria-expanded="false" aria-controls="tabela-furos" hidden>Ver tabela</button>
+    <div class="tabela-rolagem grafico-tabela" id="tabela-furos">
+      <table class="tabela">
+        <thead><tr><th scope="col">Furo</th><th scope="col" class="numero">Clientes</th><th scope="col" class="numero">Receita em risco</th></tr></thead>
+        <tbody>
+          {% for f in previsao.furos|sort(attribute="mrr_em_risco", reverse=true) %}
+          <tr><td>{{ f.furo_principal }}</td><td class="numero">{{ inteiro(f.clientes) }}</td><td class="numero">{{ f.mrr_em_risco|reais }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>Sem previsão, não há como calcular a receita em risco.</p>
+    {% endif %}
+  </section>
+
+  <section class="cartao grafico" data-grafico="colunas" data-fonte="tempo">
+    <h2>Cancelamento por tempo de casa</h2>
+    <p class="texto-suave">Parte dos clientes de cada faixa (em meses) que cancelou, no histórico.</p>
+    <div class="grafico-area"></div>
+    <button type="button" class="botao-secundario ver-tabela" aria-expanded="false" aria-controls="tabela-tempo" hidden>Ver tabela</button>
+    <div class="tabela-rolagem grafico-tabela" id="tabela-tempo">
+      <table class="tabela">
+        <thead><tr><th scope="col">Tempo de casa</th><th scope="col" class="numero">Clientes</th><th scope="col" class="numero">Cancelaram</th><th scope="col" class="numero">Taxa</th></tr></thead>
+        <tbody>
+          {% for t in historico.por_tempo_de_casa %}
+          <tr><td>{{ t.faixa }}</td><td class="numero">{{ inteiro(t.clientes) }}</td><td class="numero">{{ inteiro(t.cancelaram) }}</td><td class="numero">{{ porcento1(t.taxa) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+{% if previsao %}
+<section class="cartao">
+  <div class="cabecalho">
+    <h2>Dez clientes com maior receita em risco</h2>
+    {% if not demonstracao %}<a class="botao-secundario" href="/clientes?analise={{ analise_id }}">Ver todos os clientes</a>{% endif %}
+  </div>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Clientes com maior receita em risco">
+    <table class="tabela">
+      <thead><tr><th scope="col">Cliente</th><th scope="col" class="numero">Receita em risco</th><th scope="col" class="numero">Risco</th><th scope="col" class="numero">Receita mensal</th><th scope="col">Furo principal</th></tr></thead>
+      <tbody>
+        {% for c in previsao.clientes[:10] %}
+        <tr>
+          <td>{{ c.cliente_id }}</td>
+          <td class="numero">{{ c.mrr_em_risco|reais }}</td>
+          <td class="numero">{{ porcento1(c.risco) }}</td>
+          <td class="numero">{{ c.mrr|reais }}</td>
+          <td><span class="etiqueta">{{ c.furo_principal }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% set q = previsao.qualidade %}
+<section class="cartao confianca">
+  <h2>Confiança na previsão</h2>
+  <h3>Acerto entre os de maior risco</h3>
+  <p>Entre os 10% de clientes que o modelo apontou como de maior risco, <strong>{{ q.acerto_top10|porcento }}</strong> cancelaram. Na média de todos os clientes testados, foram <strong>{{ q.taxa_base|porcento }}</strong>.</p>
+
+  <h3>Regra simples e modelo</h3>
+  {% if q.regra_apontados %}
+  <p>A regra simples (logins caíram pela metade ou há fatura atrasada) apontou {{ inteiro(q.regra_apontados) }} clientes, e <strong>{{ q.regra_acerto|porcento }}</strong> deles cancelaram. O modelo, apontando a mesma quantidade, acertou <strong>{{ q.modelo_acerto_igual|porcento }}</strong>.</p>
+  {% else %}
+  <p>A regra simples (logins caíram pela metade ou há fatura atrasada) não apontou ninguém no teste, então não há comparação.</p>
+  {% endif %}
+
+  <h3>Como foi testado</h3>
+  {% if q.metodo == "tempo" %}
+  <p>Em meses posteriores: o modelo aprendeu com os clientes mais antigos do histórico e foi testado nos {{ inteiro(q.avaliados) }} mais recentes.</p>
+  {% else %}
+  <p>Por validação cruzada: cada um dos {{ inteiro(q.avaliados) }} clientes do histórico foi avaliado por um modelo que não o usou para aprender. Não houve teste em meses posteriores.</p>
+  {% endif %}
+
+  <p class="texto-suave">O furo é o sinal mais associado ao risco, não a prova da causa.</p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if relatorio %}
+<script type="application/json" id="dados-graficos">{{ graficos|tojson }}</script>
+<script src="/static/graficos.js"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes em risco · Estanque{% endblock %}
+
+{% block conteudo %}
+{% set previsao = relatorio.previsao if relatorio else none %}
+<div class="cabecalho">
+  <div>
+    <h1>Clientes em risco</h1>
+    {% if descricao %}<p class="texto-suave">{{ descricao }}</p>{% endif %}
+  </div>
+  {% if relatorio %}
+  <div class="acoes">
+    <a class="botao-secundario" href="/painel?analise={{ analise_id }}">Voltar ao painel</a>
+    {% if previsao %}<a class="botao" href="/clientes.csv?analise={{ analise_id }}">Baixar CSV</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if relatorio and relatorio.aviso %}<p class="aviso" role="note">{{ relatorio.aviso }}</p>{% endif %}
+
+{% if not relatorio %}
+<section class="cartao vazio">
+  <h2>Ainda não há análises</h2>
+  <p class="texto-suave">Importe os dados para ver quem está em risco.</p>
+  <a class="botao" href="/importar">Importar dados</a>
+</section>
+{% elif not previsao %}
+<section class="cartao">
+  <h2>Sem previsão por cliente</h2>
+  <p>Esta análise traz só o diagnóstico do histórico.</p>
+</section>
+{% else %}
+<section class="cartao">
+  <div class="filtros" id="filtros" hidden>
+    <label class="campo">Buscar cliente
+      <input type="search" id="busca" autocomplete="off">
+    </label>
+    <label class="campo">Furo principal
+      <select id="filtro-furo">
+        <option value="">Todos</option>
+        {% for furo in furos %}<option value="{{ furo }}">{{ furo }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <p class="texto-suave" id="contagem" role="status">{{ previsao.clientes|length }} clientes</p>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Lista de clientes">
+    <table class="tabela" id="clientes">
+      <thead>
+        <tr>
+          <th scope="col" data-campo="cliente">Cliente</th>
+          <th scope="col" class="numero" data-campo="emRisco" data-numerico aria-sort="descending">Receita em risco</th>
+          <th scope="col" class="numero" data-campo="risco" data-numerico>Risco</th>
+          <th scope="col" class="numero" data-campo="mrr" data-numerico>Receita mensal</th>
+          <th scope="col" data-campo="furo">Furo principal</th>
+          <th scope="col">Ação sugerida</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in previsao.clientes %}
+        <tr data-cliente="{{ c.cliente_id }}" data-risco="{{ c.risco }}" data-mrr="{{ c.mrr }}" data-em-risco="{{ c.mrr_em_risco }}" data-furo="{{ c.furo_principal }}">
+          <td>{{ c.cliente_id }}</td>
+          <td class="numero">{{ c.mrr_em_risco|reais }}</td>
+          <td class="numero">{{ porcento1(c.risco) }}</td>
+          <td class="numero">{{ c.mrr|reais }}</td>
+          <td><span class="etiqueta">{{ c.furo_principal }}</span></td>
+          <td class="acao">{{ c.acao_sugerida }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="texto-suave" id="sem-resultado" hidden>Nenhum cliente com essa busca e esse furo.</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="/static/clientes.js"></script>{% endblock %}

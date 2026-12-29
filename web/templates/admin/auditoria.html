@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Auditoria · Estanque{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Auditoria</h1></div>
+<section class="cartao">
+  <p class="texto-suave">Os últimos 200 registros, do mais novo para o mais antigo.</p>
+  {% if registros %}
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Quando (UTC)</th><th>Quem</th><th>Empresa</th><th>Ação</th><th>Detalhe</th></tr></thead>
+      <tbody>
+        {% for r in registros %}
+        <tr>
+          <td>{{ r.quando }}</td>
+          <td>{{ r.autor or "—" }}</td>
+          <td>{{ r.empresa or "—" }}</td>
+          <td>{{ r.acao }}</td>
+          <td>{{ r.detalhe }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="texto-suave">Nenhum registro.</p>
+  {% endif %}
+</section>
+{% endblock %}

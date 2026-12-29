@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Empresas · Estanque{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Empresas</h1></div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+
+<section class="cartao">
+  <h2>Nova empresa</h2>
+  <form method="post" action="/admin/empresas">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nome da empresa <input name="nome" maxlength="120" required></label>
+    <button class="botao">Criar empresa</button>
+  </form>
+</section>
+
+<section class="cartao">
+  {% if empresas %}
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Empresa</th><th>Usuários</th><th>Análises</th><th>Situação</th><th>Criada em (UTC)</th></tr></thead>
+      <tbody>
+        {% for e in empresas %}
+        <tr>
+          <td><a href="/admin/empresas/{{ e.id }}">{{ e.nome }}</a></td>
+          <td>{{ e.usuarios }}</td>
+          <td>{{ e.analises }}</td>
+          <td><span class="etiqueta">{{ "Ativa" if e.ativa else "Desativada" }}</span></td>
+          <td>{{ e.criada_em }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="texto-suave">Nenhuma empresa cadastrada.</p>
+  {% endif %}
+</section>
+{% endblock %}

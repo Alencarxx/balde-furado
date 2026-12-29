@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block titulo %}{{ empresa.nome }} · Estanque{% endblock %}
+{% block conteudo %}
+{% set base = "/admin/empresas/" ~ empresa.id %}
+<div class="cabecalho">
+  <h1>{{ empresa.nome }} <span class="etiqueta">{{ "Ativa" if empresa.ativa else "Desativada" }}</span></h1>
+  <a class="botao-secundario" href="/admin">Voltar às empresas</a>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if segredo %}
+<div class="aviso aviso-ok" role="status">
+  <p>{{ segredo.titulo }}: <code id="segredo">{{ segredo.valor }}</code></p>
+  <p>Copie agora. Ela não será mostrada de novo.</p>
+</div>
+{% endif %}
+
+<section class="cartao">
+  <h2>Situação da empresa</h2>
+  <form method="post" action="{{ base }}/situacao">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    {% if empresa.ativa %}
+    <p class="texto-suave">Desativar encerra as sessões e bloqueia os acessos e as chaves de API.</p>
+    <input type="hidden" name="ativa" value="0">
+    <label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label>
+    <button class="botao-perigo">Desativar empresa</button>
+    {% else %}
+    <input type="hidden" name="ativa" value="1">
+    <button class="botao">Ativar empresa</button>
+    {% endif %}
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Usuários</h2>
+  {% if usuarios %}
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Criado em (UTC)</th><th>Senha</th><th>Acesso</th></tr></thead>
+      <tbody>
+        {% for u in usuarios %}
+        <tr>
+          <td>{{ u.nome }}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="etiqueta">{{ "Ativo" if u.ativo else "Desativado" }}</span>
+            {% if u.trocar_senha %}<span class="texto-suave">senha provisória</span>{% endif %}</td>
+          <td>{{ u.criado_em }}</td>
+          <td>
+            <form method="post" action="{{ base }}/usuarios/{{ u.id }}/senha">
+              <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+              <label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label>
+              <button class="botao-perigo">Redefinir senha</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="{{ base }}/usuarios/{{ u.id }}/situacao">
+              <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+              {% if u.ativo %}
+              <input type="hidden" name="ativo" value="0">
+              <label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label>
+              <button class="botao-perigo">Desativar</button>
+              {% else %}
+              <input type="hidden" name="ativo" value="1">
+              <button class="botao-secundario">Ativar</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="texto-suave">Nenhum usuário nesta empresa.</p>
+  {% endif %}
+
+  <h3>Novo usuário</h3>
+  <form method="post" action="{{ base }}/usuarios">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nome <input name="nome" maxlength="120" required></label>
+    <label class="campo">E-mail <input type="email" name="email" maxlength="254" autocomplete="off" required></label>
+    <button class="botao">Criar usuário</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Chaves de API</h2>
+  {% if chaves %}
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Nome</th><th>Início da chave</th><th>Criada em (UTC)</th><th>Último uso (UTC)</th><th>Situação</th><th>Ação</th></tr></thead>
+      <tbody>
+        {% for c in chaves %}
+        <tr>
+          <td>{{ c.nome }}</td>
+          <td><code>{{ c.prefixo }}…</code></td>
+          <td>{{ c.criada_em }}</td>
+          <td>{{ c.ultimo_uso or "Nunca usada" }}</td>
+          <td><span class="etiqueta">{{ "Revogada" if c.revogada_em else "Ativa" }}</span></td>
+          <td>
+            {% if not c.revogada_em %}
+            <form method="post" action="{{ base }}/chaves/{{ c.id }}/revogar">
+              <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+              <label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label>
+              <button class="botao-perigo">Revogar</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="texto-suave">Nenhuma chave de API.</p>
+  {% endif %}
+
+  <h3>Nova chave</h3>
+  <form method="post" action="{{ base }}/chaves">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nome da chave <input name="nome" maxlength="120" required></label>
+    <button class="botao">Criar chave</button>
+  </form>
+</section>
+{% endblock %}

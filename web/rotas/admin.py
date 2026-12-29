@@ -1,3 +1,214 @@
-from fastapi import APIRouter
+"""Área administrativa: empresas, usuários, chaves de API e auditoria.
 
-rotas = APIRouter()
+O administrador vê quantas análises cada empresa tem, nunca o conteúdo delas.
+"""
+import re
+import sqlite3
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from web.banco import auditar, banco
+from web.paginas import pagina
+from web.seguranca import (criar_chave_api, encerrar_sessoes, exigir_admin, gerar_hash_senha,
+                           gerar_senha_provisoria, verificar_csrf)
+
+MAX_NOME = 120
+SEM_CONFIRMACAO = "Marque a caixa “Confirmo” para continuar."
+
+rotas = APIRouter(prefix="/admin", include_in_schema=False, dependencies=[Depends(exigir_admin)])
+CSRF = [Depends(verificar_csrf)]
+
+
+def email_valido(email: str) -> bool:
+    return len(email) <= 254 and re.fullmatch(r"[^@\s]+@[^@\s]+", email) is not None
+
+
+def _buscar(con, sql: str, *parametros):
+    """A linha pedida, ou 404."""
+    try:
+        linha = con.execute(sql, parametros).fetchone()
+    except OverflowError:  # id maior do que o SQLite guarda
+        linha = None
+    if linha is None:
+        raise HTTPException(404, "Registro não encontrado.")
+    return linha
+
+
+def _empresa(con, empresa_id: int):
+    return _buscar(con, "SELECT * FROM empresas WHERE id = ?", empresa_id)
+
+
+def _usuario_cliente(con, empresa_id: int, usuario_id: int):
+    """Só usuários da própria empresa: contas admin não têm empresa e ficam de fora."""
+    return _buscar(
+        con, "SELECT id, email FROM usuarios WHERE id = ? AND empresa_id = ? AND papel = 'cliente'",
+        usuario_id, empresa_id)
+
+
+def _pagina_empresas(request, con, admin, status=200, erro=None):
+    empresas = con.execute(
+        """SELECT e.id, e.nome, e.ativa, e.criada_em,
+                  (SELECT COUNT(*) FROM usuarios u WHERE u.empresa_id = e.id) AS usuarios,
+                  (SELECT COUNT(*) FROM analises a WHERE a.empresa_id = e.id) AS analises
+           FROM empresas e ORDER BY e.nome COLLATE NOCASE"""
+    ).fetchall()
+    return pagina(request, "admin/empresas.html", usuario=admin, status=status,
+                  empresas=empresas, erro=erro)
+
+
+def _pagina_empresa(request, con, admin, empresa_id: int, status=200, erro=None, segredo=None):
+    empresa = _empresa(con, empresa_id)
+    usuarios = con.execute(
+        """SELECT id, nome, email, ativo, trocar_senha, criado_em FROM usuarios
+           WHERE empresa_id = ? AND papel = 'cliente' ORDER BY nome COLLATE NOCASE""",
+        (empresa_id,),
+    ).fetchall()
+    chaves = con.execute(
+        """SELECT id, nome, prefixo, criada_em, ultimo_uso, revogada_em FROM chaves_api
+           WHERE empresa_id = ? ORDER BY id DESC""",
+        (empresa_id,),
+    ).fetchall()
+    return pagina(request, "admin/empresa.html", usuario=admin, status=status, empresa=empresa,
+                  usuarios=usuarios, chaves=chaves, erro=erro, segredo=segredo)
+
+
+def _voltar(empresa_id: int):
+    return RedirectResponse(f"/admin/empresas/{empresa_id}", 303)
+
+
+@rotas.get("")
+def empresas(request: Request, admin=Depends(exigir_admin), con=Depends(banco)):
+    return _pagina_empresas(request, con, admin)
+
+
+@rotas.post("/empresas", dependencies=CSRF)
+def criar_empresa(request: Request, nome: str = Form(""), admin=Depends(exigir_admin),
+                  con=Depends(banco)):
+    nome = nome.strip()
+    if not nome or len(nome) > MAX_NOME:
+        return _pagina_empresas(request, con, admin, 400,
+                                f"Informe o nome da empresa, com até {MAX_NOME} caracteres.")
+    try:
+        empresa_id = con.execute("INSERT INTO empresas (nome) VALUES (?)", (nome,)).lastrowid
+    except sqlite3.IntegrityError:
+        return _pagina_empresas(request, con, admin, 409, "Já existe uma empresa com esse nome.")
+    auditar(con, "empresa criada", admin["id"], empresa_id, nome)
+    return _voltar(empresa_id)
+
+
+@rotas.get("/empresas/{empresa_id}")
+def empresa(request: Request, empresa_id: int, admin=Depends(exigir_admin), con=Depends(banco)):
+    return _pagina_empresa(request, con, admin, empresa_id)
+
+
+@rotas.post("/empresas/{empresa_id}/situacao", dependencies=CSRF)
+def situacao_empresa(request: Request, empresa_id: int, ativa: str = Form(""),
+                     confirmo: str = Form(""), admin=Depends(exigir_admin), con=Depends(banco)):
+    _empresa(con, empresa_id)
+    if ativa not in ("0", "1"):
+        raise HTTPException(400, "Situação inválida.")
+    if ativa == "0" and confirmo != "sim":
+        return _pagina_empresa(request, con, admin, empresa_id, 400, SEM_CONFIRMACAO)
+    con.execute("UPDATE empresas SET ativa = ? WHERE id = ?", (int(ativa), empresa_id))
+    if ativa == "0":  # sem isto, as sessões antigas voltariam a valer na reativação
+        for linha in con.execute("SELECT id FROM usuarios WHERE empresa_id = ?", (empresa_id,)).fetchall():
+            encerrar_sessoes(con, linha["id"])
+    auditar(con, "empresa ativada" if ativa == "1" else "empresa desativada", admin["id"], empresa_id)
+    return _voltar(empresa_id)
+
+
+@rotas.post("/empresas/{empresa_id}/usuarios", dependencies=CSRF)
+def criar_usuario(request: Request, empresa_id: int, nome: str = Form(""), email: str = Form(""),
+                  admin=Depends(exigir_admin), con=Depends(banco)):
+    _empresa(con, empresa_id)
+    nome, email = nome.strip(), email.strip().lower()
+    if not nome or len(nome) > MAX_NOME or not email_valido(email):
+        return _pagina_empresa(request, con, admin, empresa_id, 400,
+                               "Informe o nome e um e-mail válido.")
+    senha = gerar_senha_provisoria()
+    try:
+        usuario_id = con.execute(
+            """INSERT INTO usuarios (empresa_id, nome, email, senha_hash, papel, trocar_senha)
+               VALUES (?, ?, ?, ?, 'cliente', 1)""",
+            (empresa_id, nome, email, gerar_hash_senha(senha)),
+        ).lastrowid
+    except sqlite3.IntegrityError:
+        return _pagina_empresa(request, con, admin, empresa_id, 409,
+                               "Já existe um usuário com esse e-mail.")
+    auditar(con, "usuário criado", admin["id"], empresa_id, f"usuário {usuario_id} ({email})")
+    return _pagina_empresa(request, con, admin, empresa_id,
+                           segredo={"titulo": f"Senha provisória de {email}", "valor": senha})
+
+
+@rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/senha", dependencies=CSRF)
+def redefinir_senha(request: Request, empresa_id: int, usuario_id: int, confirmo: str = Form(""),
+                    admin=Depends(exigir_admin), con=Depends(banco)):
+    alvo = _usuario_cliente(con, empresa_id, usuario_id)
+    if confirmo != "sim":
+        return _pagina_empresa(request, con, admin, empresa_id, 400, SEM_CONFIRMACAO)
+    senha = gerar_senha_provisoria()
+    con.execute("UPDATE usuarios SET senha_hash = ?, trocar_senha = 1 WHERE id = ?",
+                (gerar_hash_senha(senha), usuario_id))
+    encerrar_sessoes(con, usuario_id)
+    auditar(con, "senha redefinida", admin["id"], empresa_id, f"usuário {usuario_id} ({alvo['email']})")
+    return _pagina_empresa(request, con, admin, empresa_id,
+                           segredo={"titulo": f"Senha provisória de {alvo['email']}", "valor": senha})
+
+
+@rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/situacao", dependencies=CSRF)
+def situacao_usuario(request: Request, empresa_id: int, usuario_id: int, ativo: str = Form(""),
+                     confirmo: str = Form(""), admin=Depends(exigir_admin), con=Depends(banco)):
+    alvo = _usuario_cliente(con, empresa_id, usuario_id)
+    if ativo not in ("0", "1"):
+        raise HTTPException(400, "Situação inválida.")
+    if ativo == "0" and confirmo != "sim":
+        return _pagina_empresa(request, con, admin, empresa_id, 400, SEM_CONFIRMACAO)
+    con.execute("UPDATE usuarios SET ativo = ? WHERE id = ?", (int(ativo), usuario_id))
+    if ativo == "0":
+        encerrar_sessoes(con, usuario_id)
+    auditar(con, "usuário ativado" if ativo == "1" else "usuário desativado", admin["id"], empresa_id,
+            f"usuário {usuario_id} ({alvo['email']})")
+    return _voltar(empresa_id)
+
+
+@rotas.post("/empresas/{empresa_id}/chaves", dependencies=CSRF)
+def criar_chave(request: Request, empresa_id: int, nome: str = Form(""),
+                admin=Depends(exigir_admin), con=Depends(banco)):
+    _empresa(con, empresa_id)
+    nome = nome.strip()
+    if not nome or len(nome) > MAX_NOME:
+        return _pagina_empresa(request, con, admin, empresa_id, 400,
+                               f"Informe o nome da chave, com até {MAX_NOME} caracteres.")
+    chave = criar_chave_api(con, empresa_id, nome)
+    auditar(con, "chave de API criada", admin["id"], empresa_id, nome)
+    return _pagina_empresa(request, con, admin, empresa_id,
+                           segredo={"titulo": f"Chave de API “{nome}”", "valor": chave})
+
+
+@rotas.post("/empresas/{empresa_id}/chaves/{chave_id}/revogar", dependencies=CSRF)
+def revogar_chave(request: Request, empresa_id: int, chave_id: int, confirmo: str = Form(""),
+                  admin=Depends(exigir_admin), con=Depends(banco)):
+    chave = _buscar(con, "SELECT nome FROM chaves_api WHERE id = ? AND empresa_id = ?",
+                    chave_id, empresa_id)
+    if confirmo != "sim":
+        return _pagina_empresa(request, con, admin, empresa_id, 400, SEM_CONFIRMACAO)
+    revogou = con.execute(
+        "UPDATE chaves_api SET revogada_em = CURRENT_TIMESTAMP WHERE id = ? AND revogada_em IS NULL",
+        (chave_id,),
+    ).rowcount
+    if revogou:
+        auditar(con, "chave de API revogada", admin["id"], empresa_id,
+                f"chave {chave_id} ({chave['nome']})")
+    return _voltar(empresa_id)
+
+
+@rotas.get("/auditoria")
+def auditoria(request: Request, admin=Depends(exigir_admin), con=Depends(banco)):
+    registros = con.execute(
+        """SELECT a.quando, a.acao, a.detalhe, u.email AS autor, e.nome AS empresa
+           FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id
+           LEFT JOIN empresas e ON e.id = a.empresa_id
+           ORDER BY a.id DESC LIMIT 200"""
+    ).fetchall()
+    return pagina(request, "admin/auditoria.html", usuario=admin, registros=registros)

@@ -123,9 +123,15 @@ def criar_usuario(request: Request, empresa_id: int, nome: str = Form(""), email
                   admin=Depends(exigir_admin), con=Depends(banco)):
     _empresa(con, empresa_id)
     nome, email = nome.strip(), email.strip().lower()
-    if not nome or len(nome) > MAX_NOME or not email_valido(email):
-        return _pagina_empresa(request, con, admin, empresa_id, 400,
-                               "Informe o nome e um e-mail válido.")
+    erro = None
+    if not nome:
+        erro = "Informe o nome do usuário."
+    elif len(nome) > MAX_NOME:
+        erro = f"O nome do usuário deve ter até {MAX_NOME} caracteres."
+    elif not email_valido(email):
+        erro = "O e-mail precisa ter @ e não pode ter espaços, como em nome@empresa.com.br."
+    if erro:
+        return _pagina_empresa(request, con, admin, empresa_id, 400, erro)
     senha = gerar_senha_provisoria()
     usuario = con.execute(
         """INSERT INTO usuarios (empresa_id, nome, email, senha_hash, papel, trocar_senha)
@@ -134,7 +140,8 @@ def criar_usuario(request: Request, empresa_id: int, nome: str = Form(""), email
     ).fetchone()
     if usuario is None:
         return _pagina_empresa(request, con, admin, empresa_id, 409,
-                               "Já existe um usuário com esse e-mail.")
+                               "Já existe um usuário com esse e-mail, talvez em outra empresa. "
+                               "Use outro e-mail.")
     usuario_id = usuario["id"]
     auditar(con, "usuário criado", admin["id"], empresa_id, f"usuário {usuario_id} ({email})")
     return _pagina_empresa(request, con, admin, empresa_id,

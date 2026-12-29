@@ -9,7 +9,8 @@ from web.formatos import contexto_do_relatorio, porcento, reais
 PASTA = Path(__file__).parent
 _modelos = Environment(loader=FileSystemLoader(PASTA / "templates"), autoescape=True)
 _modelos.filters.update(reais=reais, porcento=porcento)
-AJUSTE = "body{background:transparent}main{max-width:none;padding:0 0 1rem}.tabela .acao{min-width:12rem}"
+AJUSTE = ("body{background:transparent}main{max-width:none;padding:0 0 1rem}.tabela .acao{min-width:12rem}"
+          ".marca-topo{justify-content:flex-start;margin:0 0 1.25rem}")
 
 
 def _estatico(nome: str) -> str:

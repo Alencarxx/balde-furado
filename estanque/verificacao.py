@@ -9,8 +9,9 @@ import pandas as pd
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
-from estanque.dados import ErroNosDados
-from estanque.planilhas import _formatar, ler_arquivo
+from estanque.planilhas import _formatar, abrir_planilha
+from estanque.regras import (COLUNAS, ERRO, MAX_CODIGO, ErroNosDados, Problema, dado_pessoal,
+                             encurtar, ler_simnao, normalizar, problema, texto_de)
 
 # Abaixo disto em qualquer dos grupos (cancelou / ficou), não se conclui nada.
 MINIMO_PARA_CONCLUIR = 10
@@ -18,7 +19,8 @@ MINIMO_PARA_CONCLUIR = 10
 POUCOS = 30
 FAIXAS = [("Menos de 10%", 0.0), ("10% a 25%", 0.10), ("25% a 50%", 0.25), ("50% ou mais", 0.50)]
 _INICIO_DE_FORMULA = ("=", "+", "-", "@", "\t", "\r")
-_VALORES = {"0": 0, "1": 1, "0.0": 0, "1.0": 1, "0,0": 0, "1,0": 1}
+_COLUNAS = ("cliente_id", "cancelou")
+_CONHECIDOS = {n for c in _COLUNAS for n in (c, *COLUNAS[c].sinonimos)}
 
 
 def _chave(codigo) -> str:
@@ -27,23 +29,85 @@ def _chave(codigo) -> str:
     return ILLEGAL_CHARACTERS_RE.sub("", texto).strip()
 
 
-def ler_resultados(nome: str, conteudo: bytes) -> dict[str, int | None]:
-    """{cliente_id: 1, 0 ou None (em branco)}. Mesmos limites da importação."""
-    tabela = ler_arquivo(nome, conteudo)
-    faltando = [c for c in ("cliente_id", "cancelou") if c not in tabela.columns]
-    if faltando:
-        raise ErroNosDados("Faltam as colunas: " + ", ".join(faltando))
-    if tabela["cliente_id"].isna().any():
-        raise ErroNosDados("Há linhas sem cliente_id.")
-    resultados = {}
-    for codigo, valor in zip(tabela["cliente_id"], tabela["cancelou"]):
-        codigo = _chave(codigo)
-        if codigo in resultados:
-            raise ErroNosDados("Há cliente_id repetido. Use uma linha por cliente.")
-        texto = "" if pd.isna(valor) else str(valor).strip()
-        if texto and texto not in _VALORES:
-            raise ErroNosDados("A coluna 'cancelou' deve ter só 0, 1 ou ficar em branco.")
-        resultados[codigo] = _VALORES.get(texto)
+def ler_resultados(nome: str, conteudo: bytes, avisos: list | None = None) -> dict[str, int | None]:
+    """{cliente_id: 1, 0 ou None (em branco)}. Mesmas regras de leitura da importação.
+
+    Se houver problema, o ErroNosDados leva a lista completa. `avisos` recebe o que
+    foi aceito mas lido de outro jeito (como "sim" no lugar de 1).
+    """
+    planilha = abrir_planilha(nome, conteudo, _CONHECIDOS)
+    problemas, resultados = list(planilha.problemas), {}
+    if planilha.legivel:
+        resultados = _conferir_resultados(planilha, problemas)
+    erros = [p for p in problemas if p.gravidade == ERRO]
+    if erros:
+        raise ErroNosDados(erros[0].frase, problemas)
+    if avisos is not None:
+        avisos.extend(problemas)
+    return resultados
+
+
+def _conferir_resultados(planilha, problemas: list[Problema]) -> dict[str, int | None]:
+    cabecalho, linha_cabecalho = planilha.cabecalho, planilha.linha_cabecalho
+    nomes = [c.strip().lower() for c in cabecalho]
+    posicoes = {}
+    for coluna in _COLUNAS:
+        achadas = [i for i, n in enumerate(nomes) if n == coluna]
+        if achadas:
+            posicoes[coluna] = achadas[0]
+        for posicao in achadas[1:]:
+            problemas.append(problema("coluna_repetida", linha=linha_cabecalho,
+                                      coluna=cabecalho[posicao], posicao=posicao))
+
+    faltando = [c for c in _COLUNAS if c not in posicoes]
+    for coluna in faltando:
+        falta = problema("coluna_faltando", coluna=coluna, nomes=", ".join(faltando))
+        parecidas = [n for n in cabecalho if normalizar(n).replace("_", "") == coluna.replace("_", "")
+                     or normalizar(n) in COLUNAS[coluna].sinonimos]
+        falta.correcao = (f"Renomeie a coluna “{encurtar(parecidas[0])}” para {coluna}." if parecidas
+                          else "Use o modelo desta página.")
+        problemas.append(falta)
+
+    for posicao, titulo in enumerate(cabecalho):
+        if posicao not in posicoes.values():
+            motivo = dado_pessoal(titulo, [linha[posicao] for _, linha in planilha.linhas[:200]])
+            if motivo:
+                problemas.append(problema("dado_pessoal", linha=linha_cabecalho, motivo=motivo,
+                                          coluna=titulo or f"coluna {posicao + 1}", posicao=posicao))
+    if not planilha.linhas:
+        problemas.append(problema("sem_clientes"))
+
+    resultados, primeiras = {}, {}
+    for numero, linha in planilha.linhas:
+        codigo = None
+        if "cliente_id" in posicoes:
+            posicao = posicoes["cliente_id"]
+            local = {"linha": numero, "coluna": cabecalho[posicao], "posicao": posicao}
+            codigo = texto_de(linha[posicao])
+            if codigo is None:
+                problemas.append(problema("codigo_vazio", **local))
+            else:
+                if len(codigo) > MAX_CODIGO:
+                    problemas.append(problema("codigo_longo", valor=codigo, **local))
+                codigo = _chave(codigo)
+                if codigo in primeiras:
+                    problemas.append(problema("codigo_repetido", valor=codigo, **local))
+                primeiras.setdefault(codigo, numero)
+        valor = None
+        if "cancelou" in posicoes:
+            posicao = posicoes["cancelou"]
+            bruto = linha[posicao]
+            local = {"linha": numero, "coluna": cabecalho[posicao], "posicao": posicao}
+            if texto_de(bruto) is not None:
+                lido, regra = ler_simnao(bruto)
+                if lido is None:
+                    problemas.append(problema("resultado_invalido", valor=texto_de(bruto), **local))
+                else:
+                    valor = int(lido)
+                    if regra:
+                        problemas.append(problema(regra, valor=texto_de(bruto), **local))
+        if codigo is not None:
+            resultados[codigo] = valor
     return resultados
 
 

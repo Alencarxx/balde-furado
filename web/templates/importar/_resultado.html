@@ -1,0 +1,121 @@
+{% from "_problemas.html" import lista %}
+{% if erro %}
+<div class="aviso aviso-erro" role="alert"><strong>{{ erro }}</strong>
+  {% if recarregada %} Depois de corrigir, selecione os arquivos novamente.{% endif %}</div>
+{% endif %}
+{% if confirmar %}
+<div class="aviso" role="alert"><strong>Antes de analisar, confira como alguns valores foram lidos.</strong>
+  Se estiver certo, escolha “Gerar análise” no fim deste resultado.</div>
+{% endif %}
+{% if relatorio %}
+{% set r = relatorio %}
+<section class="cartao" aria-labelledby="titulo-verificacao">
+  <h2 id="titulo-verificacao">Resultado da verificação</h2>
+  {% if r.erros %}
+  <p class="aviso aviso-erro">{{ inteiro(r.erros) }} problema{{ "s impedem" if r.erros != 1 else " impede" }} a análise.
+    Corrija na planilha, escolha o arquivo de novo e verifique outra vez.</p>
+  {% elif r.faltando %}
+  <p class="aviso aviso-ok">Nada impede a análise neste arquivo. Falta escolher: {{ r.faltando|join(", ") }}.</p>
+  {% else %}
+  <p class="aviso aviso-ok">Os dois arquivos podem ser analisados.</p>
+  {% endif %}
+
+  {% set p = r.prontidao %}
+  <h3>O que há nos arquivos</h3>
+  <div class="grade indicadores">
+    {% if p.historico %}
+    <div class="cartao indicador">
+      <h4>No histórico</h4>
+      <p class="valor">{{ inteiro(p.historico.clientes) }}</p>
+      <p class="texto-suave">clientes</p>
+    </div>
+    {% if p.historico.cancelaram is not none %}
+    <div class="cartao indicador">
+      <h4>Cancelaram</h4>
+      <p class="valor">{{ inteiro(p.historico.cancelaram) }}</p>
+      <p class="texto-suave">{{ "faltam %d para os 30"|format(p.historico.faltam_cancelaram) if p.historico.faltam_cancelaram else "já passa dos 30 necessários" }}</p>
+    </div>
+    <div class="cartao indicador">
+      <h4>Ficaram</h4>
+      <p class="valor">{{ inteiro(p.historico.ficaram) }}</p>
+      <p class="texto-suave">{{ "faltam %d para os 30"|format(p.historico.faltam_ficaram) if p.historico.faltam_ficaram else "já passa dos 30 necessários" }}</p>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if p.atuais %}
+    <div class="cartao indicador">
+      <h4>Clientes atuais</h4>
+      <p class="valor">{{ inteiro(p.atuais.clientes) }}</p>
+      <p class="texto-suave">para receber previsão</p>
+    </div>
+    {% endif %}
+  </div>
+  {% if p.historico and p.historico.sem_resposta %}
+  <p class="texto-suave">{{ inteiro(p.historico.sem_resposta) }} linhas do histórico não entram na conta: a coluna <code>cancelou</code> está vazia ou inválida.</p>
+  {% endif %}
+  <h3>O que dá para entregar</h3>
+  <ul class="entregas">
+    {% for e in p.entregas %}
+    <li class="entrega entrega-{{ e.situacao }}">
+      <span class="etiqueta">{{ {"sim": "Sim", "nao": "Não", "depois": "Ainda não"}[e.situacao] }}</span>
+      <div><strong>{{ e.titulo }}</strong><br><span class="texto-suave">{{ e.explicacao }}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% for a in r.arquivos %}
+<section class="cartao" aria-label="{{ a.titulo }}">
+  <div class="cabecalho">
+    <h2>{{ a.titulo }}</h2>
+    {% if a.marcavel %}
+    <button class="botao-secundario" type="submit" formaction="/importar/marcada" name="arquivo_marcado"
+            value="{{ a.chave }}" formnovalidate data-baixar>Baixar planilha com os problemas marcados</button>
+    {% endif %}
+  </div>
+  {% if not a.erros and not a.atencoes %}
+  <p>Nenhum problema encontrado{% if a.linhas is not none %} nas {{ inteiro(a.linhas) }} linhas{% endif %}.</p>
+  {% endif %}
+  {% for parte in a.partes %}{{ lista(parte) }}{% endfor %}
+
+  {% if a.colunas %}
+  <details class="correspondencia" {% if a.colunas.abrir %}open{% endif %}>
+    <summary>Correspondência de colunas</summary>
+    <p class="texto-suave">À esquerda, o que o Estanque espera; no meio, a coluna da sua planilha.
+      Só o nome igual é usado sozinho: as sugestões valem depois que você confirmar.</p>
+    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Correspondência de colunas: {{ a.titulo }}">
+      <table class="tabela">
+        <thead><tr><th scope="col">Estanque</th><th scope="col">Sua planilha</th><th scope="col">Como foi reconhecida</th><th scope="col">Exemplo</th></tr></thead>
+        <tbody>
+          {% for c in a.colunas.linhas %}
+          <tr {% if c.pendente %}class="pendente"{% endif %}>
+            <td><code>{{ c.coluna }}</code>{% if not c.obrigatoria %} <span class="texto-suave">(opcional)</span>{% endif %}</td>
+            <td>
+              <select name="mapa_{{ a.chave }}_{{ c.coluna }}" aria-label="Coluna da sua planilha para {{ c.coluna }}">
+                <option value="">— não tenho essa coluna —</option>
+                {% for posicao, nome, rotulo in a.colunas.opcoes %}
+                <option value="{{ posicao }}:{{ nome }}" {% if posicao == c.escolhida %}selected{% endif %}>{{ rotulo }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>{{ c.como }}</td>
+            <td>{{ c.exemplo }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button class="botao-secundario" type="submit" formaction="/importar/verificar" name="mapa_confirmado" value="1">Usar estas colunas e verificar de novo</button>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if r.confirmado %}<input type="hidden" name="mapa_confirmado" value="1">{% endif %}
+{% if r.aprovada %}
+<div class="cartao acoes-finais">
+  <p>Nada impede a análise. As planilhas continuam só no seu navegador até você enviar.</p>
+  <button class="botao" type="submit" formaction="/importar" name="ciente" value="1">Gerar análise</button>
+</div>
+{% endif %}
+{% endif %}

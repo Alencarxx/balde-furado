@@ -121,10 +121,33 @@ with urlopen(Request(f"{url}/{analise['id']}", headers=headers), timeout=60) as 
 
 O campo `detail` contém a mensagem. Por exemplo, uma análise inexistente devolve `{"detail":"Análise não encontrada."}`.
 
+Quando os dados são recusados (422), a resposta traz também `total_problemas` e a lista `problemas`, com até 200 itens. O `detail` continua como antes e resume o primeiro.
+
+```json
+{
+  "detail": "Coluna 'mrr' tem valores negativos.",
+  "problemas": [
+    {"arquivo": "atuais", "linha": 1, "coluna": "mrr", "valor": "-5",
+     "erro": "Número negativo", "correcao": "Use zero ou um número positivo."}
+  ],
+  "total_problemas": 1
+}
+```
+
+| Campo | Conteúdo |
+| --- | --- |
+| `arquivo` | `historico`, `atuais` ou `null` quando o problema é do pedido inteiro |
+| `linha` | Posição do cliente na lista, começando em 1, ou `null` |
+| `coluna` | Nome do campo, ou `null` |
+| `valor` | Só é repetido quando é um número fora da regra (negativo, grande demais, nota ou 0/1 inválido). Nos outros casos é `null`, para não devolver dados pessoais |
+| `erro`, `correcao` | O que está errado e como corrigir |
+
+Os erros de formato do JSON (tipo, campo faltando ou a mais) são conferidos primeiro. As regras dos valores, as mesmas da importação de arquivos, só são avaliadas quando o formato passa.
+
 | Código | Como agir |
 | --- | --- |
 | 401 | Confira o cabeçalho Bearer, a validade da chave e se a empresa está ativa. |
 | 404 | Confira o identificador. Uma análise de outra empresa também retorna 404. |
 | 411 | Informe `Content-Length` no envio. Os exemplos calculam o tamanho automaticamente. |
 | 413 | Reduza o corpo para até 20 MB (4 MB na Vercel). Muito acima disso, a própria Vercel recusa o envio antes de ele chegar ao Estanque, com outra mensagem. |
-| 422 | Corrija o campo ou a lista indicada na mensagem. Em `atuais.0.nps`, o índice 0 indica o primeiro cliente atual. Um código longo demais devolve `atuais.0.cliente_id — use até 64 caracteres.` |
+| 422 | Corrija o que a mensagem e a lista `problemas` indicam. Em `atuais.0.nps`, o índice 0 indica o primeiro cliente atual. Um código longo demais devolve `atuais.0.cliente_id — use até 64 caracteres.` |

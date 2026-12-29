@@ -5,6 +5,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.formparsers import MultiPartParser
 from starlette.exceptions import HTTPException
 
 from estanque.relatorio import MAX_CORPO_MB, NA_VERCEL
@@ -14,6 +15,9 @@ from web.rotas import acesso, admin, api, importar, painel, resultados
 from web.seguranca import PrecisaEntrar, PrecisaTrocarSenha, usuario_atual
 
 MAX_CORPO = MAX_CORPO_MB * 1024 * 1024
+# Prometemos não guardar as planilhas: sem isto, envios acima de 1 MB passariam por um
+# arquivo temporário em disco.
+MultiPartParser.spool_max_size = MAX_CORPO + 1
 CABECALHOS = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
                                "form-action 'self'; object-src 'none'",

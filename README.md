@@ -39,11 +39,14 @@ Siga o [passo a passo](docs/vercel.md), que usa um banco Postgres. O plano gratu
 - [Plano revisado](docs/plano.md)
 - [Casos reais publicados](docs/casos.md)
 - [Roteiro do piloto](docs/piloto.md)
+- [Backlog](docs/backlog.md)
+- [Marca: escolhida e alternativas](docs/marca/comparacao.html) (abra no navegador)
 
 Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e arquivos CSV, Excel e Parquet.
 
 ## Acompanhamento e resultados
 
+- **Verificar arquivos:** antes de analisar, mostra todos os problemas de uma vez (linha, coluna e como corrigir), sugere a correspondência de colunas, devolve a planilha com as células marcadas e diz o que já dá para entregar. Veja [docs/dados.md](docs/dados.md).
 - **Clientes em risco:** motivo, ação sugerida e marcação de “contatado” ou “resolvido”.
 - **Relatório para a diretoria:** botão no painel, para imprimir ou salvar em PDF.
 - **Resultados:** 60 dias depois, envie quem cancelou para conferir o acerto e ver a evolução.

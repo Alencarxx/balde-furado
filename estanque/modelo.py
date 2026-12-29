@@ -10,7 +10,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from estanque.dados import JANELA_DIAS, ErroNosDados
+from estanque.regras import JANELA_DIAS, ErroNosDados
 
 # variável -> furo
 FUROS = {
@@ -84,7 +84,7 @@ def regra_simples(x: pd.DataFrame) -> pd.Series:
     return (x["variacao_logins"] <= -0.5) | (x["faturas_atrasadas_90d"] > 0)
 
 
-def _separar_no_tempo(historico: pd.DataFrame, y: pd.Series):
+def separar_no_tempo(historico: pd.DataFrame, y: pd.Series):
     """Treina no passado e testa depois, ou None se os dados não permitirem.
 
     O intervalo entre os dois evita treinar com desfechos que, na data do
@@ -110,7 +110,7 @@ def treinar(historico: pd.DataFrame) -> Resultado:
             f"{MINIMO_POR_CLASSE} que ficaram. O arquivo tem {y.sum()} e {(1 - y).sum()}."
         )
     x = variaveis(historico)
-    separacao = _separar_no_tempo(historico, y)
+    separacao = separar_no_tempo(historico, y)
     if separacao:
         treino, teste = separacao
         prob = _pipeline().fit(x[treino], y[treino]).predict_proba(x[teste])[:, 1]

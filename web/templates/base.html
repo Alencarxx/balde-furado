@@ -12,7 +12,7 @@
   {% set caminho = request.url.path %}
   {% macro link(destino, texto, ativo) %}<a href="{{ destino }}"{% if ativo %} aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
   <nav class="menu" aria-label="Principal">
-    <a class="marca" href="/">Estanque</a>
+    <a class="marca" href="/">{% include "_marca.html" %}</a>
     {% if usuario.papel == "admin" %}
     {{ link("/admin", "Empresas", caminho.startswith("/admin") and not caminho.startswith("/admin/auditoria")) }}
     {{ link("/admin/auditoria", "Auditoria", caminho.startswith("/admin/auditoria")) }}
@@ -25,6 +25,8 @@
     <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ usuario.csrf }}">
       <button class="botao-secundario">Sair</button></form>
   </nav>
+  {% else %}
+  <header class="marca-topo">{% include "_marca.html" %}</header>
   {% endif %}
   <main>{% block conteudo %}{% endblock %}</main>
   {% block scripts %}{% endblock %}

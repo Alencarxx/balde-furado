@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_problemas.html" import lista %}
 {% block titulo %}Conferir a previsão · Estanque{% endblock %}
 
 {% block conteudo %}
@@ -14,6 +15,13 @@
 </div>
 
 {% if erro %}<p class="aviso aviso-erro" role="alert"><strong>{{ erro }}</strong></p>{% endif %}
+{% if partes %}
+<section class="cartao" aria-labelledby="titulo-problemas">
+  <h2 id="titulo-problemas">Problemas no arquivo</h2>
+  <p>Nada foi conferido. Corrija os itens abaixo e envie o arquivo de novo.</p>
+  {% for parte in partes %}{{ lista(parte) }}{% endfor %}
+</section>
+{% endif %}
 
 {% if not tem_previsao %}
 <section class="cartao">
@@ -31,6 +39,11 @@
   {% endif %}
   {% if resumo.dias < janela %}
   <p class="aviso" role="note">Conferido {{ resumo.dias }} dias depois da análise, antes dos {{ janela }}: quem aparece como “ficou” ainda pode cancelar.</p>
+  {% endif %}
+  {% if resumo.avisos %}
+  <div class="aviso" role="note">Na leitura do arquivo:
+    <ul>{% for a in resumo.avisos %}<li>{{ a.erro }} ({{ inteiro(a.total) }})</li>{% endfor %}</ul>
+  </div>
   {% endif %}
   <p class="texto-suave">Conferido em {{ conferida_em }}. Enviar outro arquivo substitui este resultado.</p>
 </section>

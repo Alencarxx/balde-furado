@@ -6,8 +6,9 @@
   --texto-suave: #666666;
   --linha: #e7e7e7;
   --eixo: #c2c2c2;
-  --azul: #257de0;
-  --acao: #1b64be;       /* fundo de botão e texto de link */
+  --azul: #11828c;       /* barras dos gráficos e contorno de foco */
+  --acao: #0b6670;       /* cor da marca: fundo de botão e texto de link */
+  --destaque: #e3f3f3;
   --sobre-acao: #ffffff;
   --perigo: #b42318;
   --ok: #1e7b45;
@@ -23,9 +24,10 @@
     --texto-suave: #9c9c9c;
     --linha: #303030;
     --eixo: #474747;
-    --azul: #338ced;
-    --acao: #338ced;
-    --sobre-acao: #0b0b0b; /* branco sobre este azul não chega a 4,5:1 */
+    --azul: #3aaeb4;
+    --acao: #45c1c4;
+    --destaque: #10312f;
+    --sobre-acao: #06191a; /* branco sobre este tom não chega a 4,5:1 */
     --ok: #3fae6b;
     --atencao: #d99a2b;
   }
@@ -74,7 +76,12 @@ pre { white-space: pre-wrap; }
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--linha);
 }
-.menu .marca { flex-basis: 100%; color: var(--texto); font-size: 1.15rem; font-weight: 700; }
+.menu .marca { flex-basis: 100%; }
+.menu .marca:hover { background: none; }
+.logo { display: block; width: 9.5rem; height: auto; color: var(--texto); }
+.marca-topo { display: flex; justify-content: center; margin: clamp(1.5rem, 8vh, 4rem) 1rem 0; }
+.marca-topo + main .tela-acesso { margin-top: 1.5rem; }
+.so-impressao { display: none; }
 .menu form { margin: 0 0 0 auto; }
 
 main { max-width: 76rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; min-width: 0; }
@@ -314,11 +321,40 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #clientes .motivo { margin: .3rem 0; color: var(--texto-suave); font-size: .82rem; }
 #clientes .acao { margin: 0; }
 #clientes form { display: grid; gap: .4rem; }
-#clientes tr:target { background: #edf7f4; }
+#clientes tr:target { background: var(--destaque); }
+
+/* Verificação dos arquivos */
+#resultado { scroll-margin-top: 1rem; }
+form[aria-busy] button { opacity: .6; pointer-events: none; }
+.indicador h4 { margin: 0; font-size: .9rem; color: var(--texto-suave); }
+.problemas { display: grid; gap: .75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.problema {
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--atencao);
+  border-radius: 6px;
+  padding: .75rem 1rem;
+  overflow-wrap: anywhere;
+}
+.problema-erro { border-left-color: var(--perigo); }
+.problema p { margin: 0 0 .35rem; }
+.problema .etiqueta { margin-left: .4rem; }
+.onde { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
+.entregas { margin: 0; padding: 0; list-style: none; }
+.entrega { display: flex; align-items: flex-start; gap: .75rem; margin-bottom: .75rem; }
+.entrega .etiqueta { flex: 0 0 5.75rem; text-align: center; }
+.entrega-sim .etiqueta { border-color: var(--ok); }
+.entrega-nao .etiqueta { border-color: var(--perigo); }
+.entrega-depois .etiqueta { border-color: var(--atencao); }
+.correspondencia summary { cursor: pointer; font-weight: 600; margin: .5rem 0; }
+.correspondencia select { min-width: 12rem; }
+.correspondencia tr.pendente td:first-child { box-shadow: inset 4px 0 0 var(--atencao); }
+.acoes-finais p { max-width: 44rem; }
 
 @media print {
   @page { margin: 14mm; }
-  .menu, .cabecalho .acoes { display: none; }
+  .menu, .cabecalho .acoes, .marca-topo { display: none; }
+  .so-impressao { display: block; }
+  .logo { width: 8rem; margin-bottom: 10pt; color: black; }
   body { background: white; color: black; font-size: 10pt; }
   main { max-width: none; padding: 0; }
   .cabecalho, .cartao { margin: 0 0 10pt; padding: 0; border: none; box-shadow: none; }

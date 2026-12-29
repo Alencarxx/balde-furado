@@ -167,4 +167,7 @@ def test_cliente_id_longo(cliente_http, con, criar_usuario, lista):
     dados[lista][1]["cliente_id"] = "é" * 65
     r = cliente_http.post("/api/v1/analises", json=dados, headers=cabecalhos)
     assert r.status_code == 422
-    assert r.json() == {"detail": f"{lista}.1.cliente_id — use até 64 caracteres."}
+    assert r.json()["detail"] == f"{lista}.1.cliente_id — use até 64 caracteres."
+    [problema] = r.json()["problemas"]
+    assert (problema["arquivo"], problema["linha"], problema["coluna"]) == (lista, 2, "cliente_id")
+    assert problema["valor"] is None and r.json()["total_problemas"] == 1

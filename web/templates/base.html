@@ -8,12 +8,17 @@
 </head>
 <body>
   {% if usuario and not usuario.trocar_senha %}
+  {% set caminho = request.url.path %}
+  {% macro link(destino, texto, ativo) %}<a href="{{ destino }}"{% if ativo %} aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
   <nav class="menu" aria-label="Principal">
     <a class="marca" href="/">Estanque</a>
     {% if usuario.papel == "admin" %}
-    <a href="/admin">Empresas</a><a href="/admin/auditoria">Auditoria</a>
+    {{ link("/admin", "Empresas", caminho.startswith("/admin") and not caminho.startswith("/admin/auditoria")) }}
+    {{ link("/admin/auditoria", "Auditoria", caminho.startswith("/admin/auditoria")) }}
     {% else %}
-    <a href="/painel">Painel</a><a href="/clientes">Clientes em risco</a><a href="/importar">Importar dados</a>
+    {{ link("/painel", "Painel", caminho == "/painel") }}
+    {{ link("/clientes", "Clientes em risco", caminho == "/clientes") }}
+    {{ link("/importar", "Importar dados", caminho.startswith("/importar")) }}
     {% endif %}
     <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ usuario.csrf }}">
       <button class="botao-secundario">Sair</button></form>

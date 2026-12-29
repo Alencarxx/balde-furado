@@ -32,6 +32,18 @@ CREATE TABLE IF NOT EXISTS analises (
 CREATE TABLE IF NOT EXISTS auditoria (
     id {id} PRIMARY KEY, quando TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     usuario_id BIGINT, empresa_id BIGINT, acao TEXT NOT NULL, detalhe TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS acompanhamento (
+    empresa_id BIGINT NOT NULL REFERENCES empresas(id), cliente_id TEXT NOT NULL,
+    situacao TEXT NOT NULL CHECK (situacao IN ('contatado', 'resolvido')),
+    atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, usuario_id BIGINT,
+    PRIMARY KEY (empresa_id, cliente_id));
+CREATE TABLE IF NOT EXISTS verificacoes (
+    analise_id BIGINT PRIMARY KEY REFERENCES analises(id) ON DELETE CASCADE,
+    empresa_id BIGINT NOT NULL REFERENCES empresas(id),
+    criada_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, resultado TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recuperacoes (
+    token_hash TEXT PRIMARY KEY, usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    expira_em DOUBLE PRECISION NOT NULL);
 """
 
 

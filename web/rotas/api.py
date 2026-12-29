@@ -86,7 +86,7 @@ def criar(pedido: PedidoAnalise, empresa_id=Depends(empresa_da_chave), con=Depen
         raise HTTPException(422, str(erro)) from erro
     except (ValueError, OverflowError) as erro:
         raise HTTPException(422, "Confira a escala dos números enviados.") from erro
-    auditar(con, "criar_analise_api", empresa_id=empresa_id, detalhe=f"Análise {analise_id}")
+    auditar(con, "análise criada pela API", empresa_id=empresa_id, detalhe=f"Análise {analise_id}")
     return {"id": analise_id, "relatorio": relatorio}
 
 
@@ -107,4 +107,4 @@ def obter(id: IdAnalise, empresa_id=Depends(empresa_da_chave), con=Depends(banco
 def apagar(id: IdAnalise, empresa_id=Depends(empresa_da_chave), con=Depends(banco)):
     if not analises.apagar(con, empresa_id, id):
         raise HTTPException(404, "Análise não encontrada.")
-    auditar(con, "apagar_analise_api", empresa_id=empresa_id, detalhe=f"Análise {id}")
+    auditar(con, "análise apagada pela API", empresa_id=empresa_id, detalhe=f"Análise {id}")

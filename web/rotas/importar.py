@@ -76,7 +76,7 @@ def enviar(request: Request, historico: UploadFile | None = None, atuais: Upload
         return _pagina(request, usuario, con, str(erro))
     except (ValueError, OverflowError):
         return _pagina(request, usuario, con, "Confira se os números são finitos e estão na escala correta.")
-    auditar(con, "importar_analise", usuario["id"], empresa_id, f"Análise {analise_id}")
+    auditar(con, "análise importada", usuario["id"], empresa_id, f"Análise {analise_id}")
     return RedirectResponse(f"/painel?analise={analise_id}", 303)
 
 
@@ -85,5 +85,5 @@ def apagar(analise_id: int, usuario=Depends(exigir_cliente), con=Depends(banco))
     empresa_id = usuario["empresa_id"]
     if not 1 <= analise_id < 2**63 or not analises.apagar(con, empresa_id, analise_id):
         raise HTTPException(404, "Análise não encontrada.")
-    auditar(con, "apagar_analise", usuario["id"], empresa_id, f"Análise {analise_id}")
+    auditar(con, "análise apagada", usuario["id"], empresa_id, f"Análise {analise_id}")
     return RedirectResponse("/importar", 303)

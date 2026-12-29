@@ -14,12 +14,23 @@ python -m venv .venv
 
 Testes: `.\.venv\Scripts\python -m pytest`
 
+## Versão web (login, administração, importação e API)
+
+1. `criar-admin.bat`: cria a sua conta de administrador (uma vez).
+2. `iniciar-web.bat`: abre o sistema em http://localhost:8000.
+
+O banco fica em `dados/estanque.db`, fora do Git. Faça cópia dele: é onde estão usuários e análises.
+
+Em servidor: HTTPS com `ESTANQUE_HTTPS=1`, proxy que preserve o `Host` e repasse o IP do visitante (`--forwarded-allow-ips` do uvicorn), e backup do banco.
+
 ## Demonstração na internet
 
 No Streamlit Community Cloud, o arquivo principal é `app.py`. Lá só aparecem dados fictícios: o envio de arquivos existe apenas quando o app é aberto por `iniciar.bat`, que atende somente este computador. O app não tem login; não libere arquivos em um servidor.
 
 ## Documentos
 
+- [Dados que o cliente envia](docs/dados.md)
+- [API](docs/api.md)
 - [Plano revisado](docs/plano.md)
 - [Casos reais publicados](docs/casos.md)
 - [Roteiro do piloto](docs/piloto.md)

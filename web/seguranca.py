@@ -1,4 +1,4 @@
-"""Senhas, sessões, CSRF e chaves de API. Só hashes vão para o banco."""
+"""Senhas, sessões, recuperação de senha, CSRF e chaves de API. Só hashes vão para o banco."""
 import base64
 import hashlib
 import hmac
@@ -15,6 +15,9 @@ DURACAO_SESSAO = 8 * 3600
 JANELA_FALHAS = 15 * 60
 MAX_FALHAS_CONTA = 5
 MAX_FALHAS_IP = 30
+VALIDADE_RECUPERACAO = 30 * 60
+MAX_PEDIDOS_EMAIL = 3  # pedidos de senha nova dentro de JANELA_FALHAS
+MAX_PEDIDOS_IP = 10
 SENHA_MINIMA = 12
 _SCRYPT = {"n": 2**15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 
@@ -101,8 +104,77 @@ def fechar_sessao(con, request: Request, resposta) -> None:
 
 
 def encerrar_sessoes(con, usuario_id: int) -> None:
-    """Chame ao desativar o usuário ou trocar/redefinir a senha."""
+    """Chame ao desativar o usuário ou trocar/redefinir a senha.
+
+    Também cancela os links de "esqueci minha senha" ainda não usados.
+    """
     con.execute("DELETE FROM sessoes WHERE usuario_id = ?", (usuario_id,))
+    con.execute("DELETE FROM recuperacoes WHERE usuario_id = ?", (usuario_id,))
+
+
+def permitir_recuperacao(con, email: str, ip: str) -> bool:
+    """Limita os pedidos por IP e por e-mail, exista a conta ou não.
+
+    Usa a tabela `falhas_login`, com chaves próprias. Cada pedido é gravado antes de
+    contado, para que pedidos simultâneos não passem todos do limite.
+    """
+    agora = time.time()
+    con.execute("DELETE FROM falhas_login WHERE quando < ?", (agora - JANELA_FALHAS,))
+    # O IP vem primeiro: um IP bloqueado não gasta a cota do e-mail de outra pessoa.
+    for chave, maximo in ((f"rec-ip:{ip}", MAX_PEDIDOS_IP), (f"rec-email:{email}", MAX_PEDIDOS_EMAIL)):
+        con.execute("INSERT INTO falhas_login VALUES (?, ?)", (chave, agora))
+        if con.execute("SELECT COUNT(*) FROM falhas_login WHERE chave = ?", (chave,)).fetchone()[0] > maximo:
+            con.execute("DELETE FROM falhas_login WHERE chave = ? AND quando = ?", (chave, agora))
+            return False
+    return True
+
+
+def criar_recuperacao(con, email: str):
+    """(usuário, token) para uma conta que pode entrar; senão, None. O token anterior deixa de valer."""
+    con.execute("DELETE FROM recuperacoes WHERE expira_em < ?", (time.time(),))
+    usuario = con.execute(
+        """SELECT u.id, u.email, u.empresa_id FROM usuarios u LEFT JOIN empresas e ON e.id = u.empresa_id
+           WHERE u.email = ? AND u.ativo = 1 AND (u.papel = 'admin' OR e.ativa = 1)""",
+        (email,),
+    ).fetchone()
+    if usuario is None:
+        return None
+    token = secrets.token_urlsafe(32)
+    con.execute("DELETE FROM recuperacoes WHERE usuario_id = ?", (usuario["id"],))
+    con.execute("INSERT INTO recuperacoes VALUES (?, ?, ?)",
+                (_hash_token(token), usuario["id"], time.time() + VALIDADE_RECUPERACAO))
+    return usuario, token
+
+
+def usuario_da_recuperacao(con, token: str):
+    """Dono de um link ainda válido, ou None. Não gasta o link."""
+    return con.execute(
+        """SELECT u.id, u.email, u.empresa_id FROM recuperacoes r
+           JOIN usuarios u ON u.id = r.usuario_id LEFT JOIN empresas e ON e.id = u.empresa_id
+           WHERE r.token_hash = ? AND r.expira_em > ? AND u.ativo = 1
+             AND (u.papel = 'admin' OR e.ativa = 1)""",
+        (_hash_token(token), time.time()),
+    ).fetchone()
+
+
+def redefinir_senha(con, token: str, usuario, novo_hash: str, ip: str) -> bool:
+    """Gasta o link e grava a senha nova. False se o link já foi usado ou venceu.
+
+    `usuario` vem de usuario_da_recuperacao. O DELETE é o que garante o uso único:
+    entre dois pedidos simultâneos, só um apaga a linha.
+    """
+    apagadas = con.execute(
+        "DELETE FROM recuperacoes WHERE token_hash = ? AND expira_em > ? RETURNING usuario_id",
+        (_hash_token(token), time.time()),
+    ).fetchall()
+    if not apagadas:
+        return False
+    con.execute("UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE id = ?",
+                (novo_hash, usuario["id"]))
+    encerrar_sessoes(con, usuario["id"])
+    # Quem errou a senha várias vezes antes de pedir outra não fica bloqueado.
+    con.execute("DELETE FROM falhas_login WHERE chave = ?", (f"conta:{usuario['email']}|{ip}",))
+    return True
 
 
 def sessao_atual(request: Request, con=Depends(banco)):

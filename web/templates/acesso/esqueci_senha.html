@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Esqueci minha senha · Estanque{% endblock %}
+{% block conteudo %}
+<section class="cartao tela-acesso">
+  <h1>Esqueci minha senha</h1>
+  {% if not configurado %}
+  <p class="aviso">O envio de e-mail não está configurado neste site. Peça uma senha nova ao administrador.</p>
+  {% elif enviado %}
+  <p class="aviso aviso-ok" role="status">Se existir uma conta ativa com esse e-mail, enviamos um link para criar uma senha nova. Ele vale por 30 minutos.</p>
+  <p>Não chegou? Olhe a caixa de spam, espere 15 minutos antes de pedir de novo ou fale com o administrador.</p>
+  {% else %}
+  <p>Informe o e-mail da sua conta. Você vai receber um link para criar uma senha nova.</p>
+  <form method="post" action="/esqueci-senha">
+    <label class="campo">E-mail
+      <input type="email" name="email" maxlength="254" autocomplete="username" required autofocus></label>
+    <button class="botao">Enviar link</button>
+  </form>
+  {% endif %}
+  <p><a href="/entrar">Voltar para a tela de entrar</a></p>
+</section>
+{% endblock %}

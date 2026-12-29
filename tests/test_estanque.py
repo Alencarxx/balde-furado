@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -6,6 +9,8 @@ from streamlit.testing.v1 import AppTest
 
 from estanque.dados import ErroNosDados, gerar_ficticios, ler_csv, validar
 from estanque.modelo import analisar, diagnostico, resumo_por_furo, treinar
+from estanque.relatorio import gerar_relatorio
+from web.embutido import pagina_unica
 
 
 @pytest.fixture(scope="module")
@@ -102,3 +107,17 @@ def test_so_aceita_arquivos_no_proprio_computador(endereco, aceita_arquivos):
         assert ("Meus arquivos" in app.sidebar.radio[0].options) == aceita_arquivos
     finally:
         config.set_option("server.address", anterior)
+
+
+@pytest.mark.parametrize("arquivo", ["painel/painel.html", "painel/clientes.html"])
+def test_pagina_unica_nao_depende_do_servidor(arquivo):
+    relatorio = gerar_relatorio(gerar_ficticios(2000, True), gerar_ficticios(20, False).assign(
+        cliente_id=[f"</script><script>alert({i})" for i in range(20)]))
+    html = pagina_unica(arquivo, relatorio, "Teste")
+    assert "/static/" not in html and 'href="/' not in html
+    assert "<script>alert(" not in html and "&lt;/script&gt;" in html
+
+
+def test_demonstracao_nao_precisa_do_fastapi():
+    codigo = "import sys; sys.modules['fastapi'] = None; import web.embutido, estanque.relatorio"
+    subprocess.run([sys.executable, "-c", codigo], check=True)

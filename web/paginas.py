@@ -4,18 +4,10 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from web.formatos import porcento, reais
+
 PASTA = Path(__file__).parent
 _modelos = Jinja2Templates(PASTA / "templates")
-
-
-def reais(valor: float) -> str:
-    return "R$ " + f"{valor:,.0f}".replace(",", ".")
-
-
-def porcento(valor: float) -> str:
-    return f"{valor * 100:.0f}%"
-
-
 _modelos.env.filters.update(reais=reais, porcento=porcento)
 
 

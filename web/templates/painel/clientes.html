@@ -8,7 +8,7 @@
     <h1>Clientes em risco</h1>
     {% if descricao %}<p class="texto-suave">{{ descricao }}</p>{% endif %}
   </div>
-  {% if relatorio %}
+  {% if relatorio and not incorporado %}
   <div class="acoes">
     <a class="botao-secundario" href="/painel?analise={{ analise_id }}">Voltar ao painel</a>
     {% if previsao %}<a class="botao" href="/clientes.csv?analise={{ analise_id }}">Baixar CSV</a>{% endif %}

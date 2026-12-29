@@ -1,10 +1,15 @@
 """Do par de tabelas ao relatório em JSON usado pelo painel e pela API."""
+import os
+
 import pandas as pd
 
 from estanque.dados import ErroNosDados, gerar_ficticios, validar
 from estanque.modelo import analisar, diagnostico, resumo_por_furo, treinar
 
-MAX_LINHAS = 50_000
+# A Vercel limita cada pedido e cada resposta a 4,5 MB.
+NA_VERCEL = bool(os.environ.get("VERCEL"))
+MAX_LINHAS = 10_000 if NA_VERCEL else 50_000
+MAX_CORPO_MB = 4 if NA_VERCEL else 20
 
 
 def _registros(df: pd.DataFrame) -> list[dict]:

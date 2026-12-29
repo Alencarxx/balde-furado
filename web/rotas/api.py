@@ -7,10 +7,15 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field
 
 from estanque.dados import ErroNosDados
-from estanque.relatorio import MAX_LINHAS, gerar_relatorio
+from estanque.relatorio import MAX_CORPO_MB, MAX_LINHAS, gerar_relatorio
 from web import analises
 from web.banco import auditar, banco
+from web.formatos import inteiro
 from web.seguranca import empresa_da_chave
+
+
+# Cada código volta na resposta: sem um teto, ela passaria do limite de 4,5 MB da Vercel.
+MAX_ID = 64
 
 
 class RotaAPI(APIRoute):
@@ -29,8 +34,9 @@ class RotaAPI(APIRoute):
                     "extra_forbidden": "campo não permitido",
                     "missing": "campo obrigatório",
                     "finite_number": "use um número finito",
-                    "too_long": f"o limite é de {MAX_LINHAS} clientes por lista",
+                    "too_long": f"o limite é de {inteiro(MAX_LINHAS)} clientes por lista",
                     "too_short": "informe pelo menos um cliente",
+                    "string_too_long": f"use até {MAX_ID} caracteres",
                 }.get(falha["type"], "valor inválido")
                 raise HTTPException(422, f"{local} — {motivo}.") from erro
 
@@ -44,7 +50,7 @@ IdAnalise = Annotated[int, Path(ge=1, le=2**63 - 1)]
 class Cliente(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_strip_whitespace=True)
 
-    cliente_id: str = Field(min_length=1, examples=["C0001"])
+    cliente_id: str = Field(min_length=1, max_length=MAX_ID, examples=["C0001"])
     meses_de_casa: float = Field(examples=[12])
     mrr: float = Field(examples=[399.90])
     usuarios_contratados: float = Field(examples=[10])
@@ -72,7 +78,11 @@ class PedidoAnalise(BaseModel):
     atuais: list[Cliente] = Field(min_length=1, max_length=MAX_LINHAS)
 
 
-@rotas.post("/analises", status_code=201)
+LIMITES = (f"Envie de 1 a {inteiro(MAX_LINHAS)} clientes em cada lista, "
+           f"em um pedido de até {MAX_CORPO_MB} MB.")
+
+
+@rotas.post("/analises", status_code=201, description=LIMITES)
 def criar(pedido: PedidoAnalise, empresa_id=Depends(empresa_da_chave), con=Depends(banco)):
     tabelas = pedido.model_dump()
     historico = pd.DataFrame(tabelas["historico"])

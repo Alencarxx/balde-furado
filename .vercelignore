@@ -1,0 +1,20 @@
+# O que não vai para a Vercel. A barra no começo vale só para a raiz:
+# sem ela, "app.py" também tiraria o web/app.py.
+/app.py
+/.streamlit
+/requirements*.txt
+/.venv
+/dados
+/docs
+/exemplos
+/tests
+*.bat
+
+# Dados e segredos nunca sobem
+.env
+.env.*
+*.db
+*.db-*
+*.csv
+*.xlsx
+*.parquet

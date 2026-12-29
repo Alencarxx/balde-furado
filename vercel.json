@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "regions": ["gru1"],
+  "functions": {
+    "web/app.py": {
+      "excludeFiles": "{.streamlit,.venv,dados,docs,exemplos,tests}/**"
+    }
+  }
+}

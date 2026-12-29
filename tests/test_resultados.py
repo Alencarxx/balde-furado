@@ -140,7 +140,7 @@ def test_leitura_csv_e_excel(nome, conteudo):
     ("r.xlsx", b"isto nao e um zip", "Não consegui abrir"),
     ("r.csv", _csv([("C1", "1")], "cliente;cancelou"), "cliente_id"),
     ("r.csv", _csv([("C1", "1")], "cliente_id;saiu"), "cancelou"),
-    ("r.csv", _csv([("C1", "sim")]), "só 0, 1"),
+    ("r.csv", _csv([("C1", "talvez")]), "só 0, 1"),
     ("r.csv", _csv([("C1", "2")]), "só 0, 1"),
     ("r.csv", _csv([("", "1")]), "sem cliente_id"),
     ("r.csv", _csv([("C1", "1"), ("C1", "0")]), "repetido"),
@@ -149,6 +149,14 @@ def test_leitura_csv_e_excel(nome, conteudo):
 def test_arquivos_recusados(nome, conteudo, mensagem):
     with pytest.raises(ErroNosDados, match=mensagem):
         ler_resultados(nome, conteudo)
+
+
+def test_aceita_sim_e_nao_avisando():
+    avisos = []
+    conteudo = _csv([("C1", "sim"), ("C2", "Não"), ("C3", "1")])
+    assert ler_resultados("r.csv", conteudo, avisos) == {"C1": 1, "C2": 0, "C3": 1}
+    assert [(a.codigo, a.linha, a.valor) for a in avisos] == [("simnao_texto", 2, "sim"),
+                                                              ("simnao_texto", 3, "Não")]
 
 
 def test_limite_de_linhas(monkeypatch):

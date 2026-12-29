@@ -2,9 +2,9 @@
 
 Critério de prioridade: quanto o item ajuda o cliente a **confiar no resultado** e a **perder menos receita**.
 
-Situação: **Agora** (em construção), **Próximo**, **Depois**.
+Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 
-## 1. Entrada de dados (Agora)
+## 1. Entrada de dados (Pronto, falta validar com cliente)
 
 | # | Item | O cliente ganha | Pronto quando |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Situação: **Agora** (em construção), **Próximo**, **Depois**.
 | E5 | Prontidão dos dados | Sabe o que falta para ter previsão | Mostra quantos cancelamentos há e quantos faltam, e o efeito de cada lacuna |
 | E6 | Mesmas mensagens nas outras entradas | Erros claros em qualquer caminho | API e arquivo de resultados listam os problemas do mesmo jeito |
 
-## 2. Marca (Agora)
+## 2. Marca (Pronto, falta aprovação)
 
 | # | Item | Pronto quando |
 |---|---|---|

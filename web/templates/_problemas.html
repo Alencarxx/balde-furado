@@ -1,0 +1,26 @@
+{# Lista de problemas agrupados. Usada em Importar dados e em Resultados. #}
+{% macro lista(parte) %}
+{% if parte.grupos %}
+<h3>{{ parte.titulo }} ({{ inteiro(parte.total) }})</h3>
+<ul class="problemas">
+  {% for g in parte.grupos %}
+  <li class="problema {{ 'problema-erro' if parte.erro else 'problema-atencao' }}">
+    <p class="problema-titulo">
+      {% if g.coluna %}<code>{{ g.coluna[:60] }}</code> · {% endif %}<strong>{{ g.erro }}</strong>
+      {% if g.total > 1 %}<span class="etiqueta">{{ inteiro(g.total) }} vezes</span>{% endif %}
+    </p>
+    <p><span class="texto-suave">Como corrigir:</span> {{ g.correcao }}</p>
+    {% if g.exemplos %}
+    <ul class="onde">
+      {% for e in g.exemplos %}
+      <li>{% if e.linha %}Linha {{ inteiro(e.linha) }}{% endif %}{% if e.linha and e.valor is not none %}: {% endif %}{% if e.valor is not none %}<q>{{ e.valor }}</q>{% endif %}</li>
+      {% endfor %}
+      {% if g.total > g.exemplos|length %}<li class="texto-suave">e mais {{ inteiro(g.total - g.exemplos|length) }}</li>{% endif %}
+    </ul>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if parte.ocultos %}<p class="texto-suave">Há mais {{ inteiro(parte.ocultos) }} tipos de problema que não cabem na tela.</p>{% endif %}
+{% endif %}
+{% endmacro %}

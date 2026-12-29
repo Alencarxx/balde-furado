@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response, UploadFile
 from fastapi.responses import RedirectResponse
 
-from estanque.dados import JANELA_DIAS, ErroNosDados
+from estanque.checagem import agrupar
+from estanque.regras import ERRO, JANELA_DIAS, ErroNosDados
 from estanque.relatorio import MAX_CORPO_MB, MAX_LINHAS
 from estanque.verificacao import avaliar, gerar_modelo_resultados, ler_resultados, resumir
 from web import analises
@@ -117,13 +118,25 @@ def evolucao(request: Request, usuario=Depends(exigir_cliente), con=Depends(banc
     )
 
 
-def _pagina_conferir(request, con, usuario, analise: dict, erro=None):
+def _partes(problemas) -> list[dict]:
+    """O mesmo formato da lista de Importar dados."""
+    saida = []
+    for titulo, impede in (("Impede a conferência", True), ("Atenção", False)):
+        dos = [p for p in problemas if (p.gravidade == ERRO) == impede]
+        grupos, ocultos = agrupar(dos)
+        saida.append({"titulo": titulo, "erro": impede, "grupos": grupos, "ocultos": ocultos,
+                      "total": len(dos)})
+    return saida
+
+
+def _pagina_conferir(request, con, usuario, analise: dict, erro=None, problemas=()):
     resumo = _verificacoes(con, usuario["empresa_id"]).get(analise["id"])
     feita = _quando(analise["criada_em"])
     liberada = feita.date() + timedelta(days=JANELA_DIAS)
     return pagina(
         request, "resultados/conferir.html", usuario=usuario, status=422 if erro else 200, erro=erro,
         analise_id=analise["id"], data=feita.strftime("%d/%m/%Y às %H:%M"),
+        partes=_partes(problemas) if problemas else [],
         liberada=liberada.strftime("%d/%m/%Y"), faltam=max(0, (liberada - _hoje()).days),
         janela=JANELA_DIAS, tem_previsao=_clientes(analise) is not None,
         resumo=resumo, avaliacao=avaliar(resumo) if resumo else None,
@@ -162,9 +175,12 @@ def enviar(request: Request, analise_id: AnaliseId, arquivo: UploadFile | None =
             raise ErroNosDados("Esta análise não tem previsão por cliente para conferir.")
         if not arquivo or not arquivo.filename:
             raise ErroNosDados("Selecione o arquivo com os resultados.")
-        resumo = resumir(clientes, ler_resultados(arquivo.filename, arquivo.file.read()))
+        avisos = []
+        resumo = resumir(clientes, ler_resultados(arquivo.filename, arquivo.file.read(), avisos))
     except ErroNosDados as erro:
-        return _pagina_conferir(request, con, usuario, analise, str(erro))
+        return _pagina_conferir(request, con, usuario, analise, str(erro), erro.problemas)
+    # Só contagens: o resumo guardado não leva códigos nem valores do arquivo.
+    resumo["avisos"] = [{"erro": g["erro"], "total": g["total"]} for g in agrupar(avisos)[0]]
     resumo["dias"] = (_hoje() - _quando(analise["criada_em"]).date()).days
     con.execute(
         """INSERT INTO verificacoes (analise_id, empresa_id, resultado) VALUES (?, ?, ?)

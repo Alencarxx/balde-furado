@@ -21,7 +21,18 @@ def gerar_relatorio(historico: pd.DataFrame, atuais: pd.DataFrame) -> dict:
     """Recebe as tabelas como lidas do arquivo. Lança ErroNosDados."""
     if max(len(historico), len(atuais)) > MAX_LINHAS:
         raise ErroNosDados(f"O limite é de {MAX_LINHAS} clientes por tabela.")
-    historico, atuais = validar(historico, True), validar(atuais, False)
+    tabelas, mensagens, problemas = [], [], []
+    for nome, tabela, passado in (("historico", historico, True), ("atuais", atuais, False)):
+        try:
+            tabelas.append(validar(tabela, passado))
+        except ErroNosDados as erro:
+            for item in erro.problemas:
+                item.arquivo = nome
+            mensagens.append(str(erro))
+            problemas += erro.problemas
+    if mensagens:  # os problemas das duas tabelas de uma vez
+        raise ErroNosDados(mensagens[0], problemas)
+    historico, atuais = tabelas
     cancelados = historico[historico["cancelou"] == 1]
     involuntario = None
     if "tipo_cancelamento" in cancelados and cancelados["tipo_cancelamento"].notna().any():

@@ -2,42 +2,46 @@
 {% block titulo %}Importar dados | Estanque{% endblock %}
 {% block conteudo %}
 <div class="cabecalho"><h1>Importar dados</h1></div>
-{% if erro %}
-<div class="aviso aviso-erro" role="alert">
-  <strong>{{ erro }}</strong> Corrija o problema e selecione os dois arquivos novamente.
-</div>
-{% endif %}
-<section class="cartao">
-  <h2>1. Baixe os modelos</h2>
-  <p>Na aba Dados, substitua os 20 exemplos fictícios pelos seus clientes. A aba Dicionário explica cada coluna.</p>
-  <p>
-    <a class="botao-secundario" href="/modelos/historico.xlsx">Baixar histórico (.xlsx)</a>
-    <a class="botao-secundario" href="/modelos/atuais.xlsx">Baixar clientes atuais (.xlsx)</a>
-  </p>
-  <h2>2. Prepare uma linha por cliente</h2>
-  <p><strong>Histórico.</strong> Use a situação de cada cliente em uma data de pelo menos 60 dias atrás.
-    Em <code>cancelou</code>, indique se ele saiu nos 60 dias seguintes (1) ou ficou (0).</p>
-  <p><strong>Clientes atuais.</strong> Informe a situação de hoje de quem continua ativo.</p>
-  <p>Para prever o risco, são necessários pelo menos 30 cancelamentos e 30 clientes que ficaram no histórico.
-    Com menos dados, você recebe apenas o diagnóstico.</p>
-  <p class="aviso">Use um código no lugar de nome, e-mail ou CPF. Guardamos apenas o resultado da análise,
-    que pode incluir os códigos dos clientes atuais. As planilhas não são guardadas.</p>
-  <h2>3. Envie os dois arquivos</h2>
-  <p class="texto-suave">Excel (.xlsx) ou CSV, até {{ max_linhas }} clientes por arquivo e {{ max_corpo_mb }} MB por envio.
-    No Excel, lemos apenas a primeira aba.</p>
-  <form method="post" action="/importar" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+<form id="envio" method="post" action="/importar" enctype="multipart/form-data"
+      data-max-mb="{{ max_corpo_mb }}">
+  <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+  <section class="cartao">
+    <h2>1. Baixe os modelos</h2>
+    <p>Na aba Dados, substitua os 20 exemplos fictícios pelos seus clientes. A aba Dicionário explica cada coluna.
+      Já tem uma planilha sua? Envie como está: o Estanque sugere a correspondência das colunas.</p>
+    <p class="acoes">
+      <a class="botao-secundario" href="/modelos/historico.xlsx">Baixar histórico (.xlsx)</a>
+      <a class="botao-secundario" href="/modelos/atuais.xlsx">Baixar clientes atuais (.xlsx)</a>
+    </p>
+    <h2>2. Prepare uma linha por cliente</h2>
+    <p><strong>Histórico.</strong> Use a situação de cada cliente em uma data de pelo menos 60 dias atrás.
+      Em <code>cancelou</code>, indique se ele saiu nos 60 dias seguintes (1) ou ficou (0).</p>
+    <p><strong>Clientes atuais.</strong> Informe a situação de hoje de quem continua ativo.</p>
+    <p>Para prever o risco, são necessários pelo menos 30 cancelamentos e 30 clientes que ficaram no histórico.
+      Com menos dados, você recebe apenas o diagnóstico.</p>
+    <p class="aviso">Use um código no lugar de nome, e-mail ou CPF. Guardamos apenas o resultado da análise,
+      que pode incluir os códigos dos clientes atuais. As planilhas não são guardadas.</p>
+    <h2>3. Verifique e analise</h2>
+    <p class="texto-suave">Excel (.xlsx) ou CSV, até {{ max_linhas }} clientes por arquivo e {{ max_corpo_mb }} MB por envio.
+      No Excel, lemos apenas a primeira aba. A verificação aceita um arquivo de cada vez; a análise usa os dois.</p>
     <div class="grade">
       <label class="campo">Histórico
-        <input type="file" name="historico" accept=".csv,.xlsx" required>
+        <input type="file" name="historico" accept=".csv,.xlsx">
       </label>
       <label class="campo">Clientes atuais
-        <input type="file" name="atuais" accept=".csv,.xlsx" required>
+        <input type="file" name="atuais" accept=".csv,.xlsx">
       </label>
     </div>
-    <button class="botao" type="submit">Gerar análise</button>
-  </form>
-</section>
+    <div class="acoes">
+      <button class="botao" type="submit" formaction="/importar/verificar">Verificar arquivos</button>
+      <button class="botao-secundario" type="submit">Gerar análise</button>
+    </div>
+    <p id="andamento" class="texto-suave" role="status"></p>
+  </section>
+  <div id="resultado" tabindex="-1">
+    {% include "importar/_resultado.html" %}
+  </div>
+</form>
 <section class="cartao">
   <h2>Análises anteriores</h2>
   {% if anteriores %}
@@ -66,3 +70,4 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block scripts %}<script src="/static/importar.js"></script>{% endblock %}

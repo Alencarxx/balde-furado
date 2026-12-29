@@ -2,6 +2,7 @@
 {% block titulo %}Relatório para a diretoria · {{ usuario.empresa_nome }}{% endblock %}
 {% block conteudo %}
 {% set p = relatorio.previsao %}
+<div class="so-impressao">{% include "_marca.html" %}</div>
 <div class="cabecalho">
   <div>
     <h1>Relatório para a diretoria</h1>

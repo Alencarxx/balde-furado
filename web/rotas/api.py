@@ -3,6 +3,7 @@ from typing import Annotated
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Path
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +17,47 @@ from web.seguranca import empresa_da_chave
 
 # Cada código volta na resposta: sem um teto, ela passaria do limite de 4,5 MB da Vercel.
 MAX_ID = 64
+MAX_PROBLEMAS = 200  # o total vai junto; a lista não pode estourar o limite da resposta
+# Só estes repetem o valor recebido: são números. Texto poderia ter dado pessoal.
+COM_VALOR = {"negativo", "grande_demais", "nota_fora", "simnao_fora"}
+
+
+def _recusar(mensagem: str, problemas: list[dict], total: int) -> JSONResponse:
+    """`detail` continua sendo a mensagem de sempre; a lista vem ao lado."""
+    return JSONResponse(
+        {"detail": mensagem, "problemas": problemas[:MAX_PROBLEMAS], "total_problemas": total}, 422)
+
+
+def _do_formato(falha: dict) -> dict:
+    """Um erro do formato do JSON. Nunca repete o conteúdo recebido."""
+    local = falha["loc"][1:]
+    motivo = {
+        "extra_forbidden": ("campo não permitido", "Retire o campo do pedido."),
+        "missing": ("campo obrigatório", "Envie o campo. Só nps aceita null."),
+        "finite_number": ("use um número finito", "NaN e infinito não são aceitos."),
+        "float_type": ("valor inválido", "Envie um número JSON, sem aspas."),
+        "string_type": ("valor inválido", "Envie um texto entre aspas."),
+        "too_long": (f"o limite é de {inteiro(MAX_LINHAS)} clientes por lista", "Divida o envio."),
+        "too_short": ("informe pelo menos um cliente", "Envie ao menos um cliente em cada lista."),
+        "string_too_long": (f"use até {MAX_ID} caracteres", "Use um código curto, como C0001."),
+        "string_too_short": ("valor inválido", "O código não pode ficar em branco."),
+        "json_invalid": ("valor inválido", "O corpo do pedido não é um JSON válido."),
+    }.get(falha["type"], ("valor inválido", "Confira o formato em docs/api.md."))
+    lista = local[0] if local and local[0] in ("historico", "atuais") else None
+    posicao = local[1] if lista and len(local) > 1 and isinstance(local[1], int) else None
+    return {
+        "arquivo": lista, "linha": None if posicao is None else posicao + 1,
+        "coluna": str(local[-1]) if local and isinstance(local[-1], str) else None,
+        "valor": None, "erro": motivo[0], "correcao": motivo[1],
+    }
+
+
+def _da_regra(p) -> dict:
+    return {
+        # Nas tabelas a linha 1 é o cabeçalho; na lista da API, o primeiro cliente é o 1.
+        "arquivo": p.arquivo, "linha": None if p.linha is None else p.linha - 1, "coluna": p.coluna,
+        "valor": p.valor if p.codigo in COM_VALOR else None, "erro": p.erro, "correcao": p.correcao,
+    }
 
 
 class RotaAPI(APIRoute):
@@ -28,17 +70,10 @@ class RotaAPI(APIRoute):
             except RequestValidationError as erro:
                 # Não devolva o conteúdo recebido. Pode conter dados pessoais ou NaN,
                 # que nem sequer pode ser serializado na resposta JSON de erro.
-                falha = erro.errors()[0]
-                local = ".".join(str(p) for p in falha["loc"][1:]) or "JSON"
-                motivo = {
-                    "extra_forbidden": "campo não permitido",
-                    "missing": "campo obrigatório",
-                    "finite_number": "use um número finito",
-                    "too_long": f"o limite é de {inteiro(MAX_LINHAS)} clientes por lista",
-                    "too_short": "informe pelo menos um cliente",
-                    "string_too_long": f"use até {MAX_ID} caracteres",
-                }.get(falha["type"], "valor inválido")
-                raise HTTPException(422, f"{local} — {motivo}.") from erro
+                falhas = erro.errors()
+                local = ".".join(str(p) for p in falhas[0]["loc"][1:]) or "JSON"
+                return _recusar(f"{local} — {_do_formato(falhas[0])['erro']}.",
+                                [_do_formato(f) for f in falhas[:MAX_PROBLEMAS]], len(falhas))
 
         return atender
 
@@ -93,7 +128,8 @@ def criar(pedido: PedidoAnalise, empresa_id=Depends(empresa_da_chave), con=Depen
         relatorio = gerar_relatorio(historico, atuais)
         analise_id = analises.salvar(con, empresa_id, origem="api", relatorio=relatorio)
     except ErroNosDados as erro:
-        raise HTTPException(422, str(erro)) from erro
+        return _recusar(str(erro), [_da_regra(p) for p in erro.problemas[:MAX_PROBLEMAS]],
+                        len(erro.problemas))
     except (ValueError, OverflowError) as erro:
         raise HTTPException(422, "Confira a escala dos números enviados.") from erro
     auditar(con, "análise criada pela API", empresa_id=empresa_id, detalhe=f"Análise {analise_id}")

@@ -1,22 +1,30 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
-from fastapi.responses import RedirectResponse
+import re
 
-from estanque.dados import ErroNosDados, validar
-from estanque.planilhas import gerar_modelo_xlsx, ler_arquivo
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
+from fastapi.responses import RedirectResponse, StreamingResponse
+
+from estanque.checagem import TITULOS, Checagem, agrupar, checar, prontidao
+from estanque.marcacao import planilha_marcada
+from estanque.planilhas import gerar_modelo_xlsx
+from estanque.regras import ERRO, texto_de
 from estanque.relatorio import MAX_CORPO_MB, MAX_LINHAS, gerar_relatorio
 from web import analises
 from web.banco import auditar, banco
+from web.formatos import inteiro
 from web.paginas import pagina
 from web.seguranca import exigir_cliente, verificar_csrf
 
 rotas = APIRouter(include_in_schema=False)
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+PARCIAL = "x-estanque-parcial"  # o importar.js pede só o trecho com o resultado
+MARCADAS = {"historico": "historico-marcado.xlsx", "atuais": "clientes-atuais-marcado.xlsx"}
+
 
 def _modelo(historico: bool):
     nome = "historico.xlsx" if historico else "atuais.xlsx"
     return Response(
-        gerar_modelo_xlsx(historico),
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        gerar_modelo_xlsx(historico), media_type=XLSX,
         headers={"Content-Disposition": f'attachment; filename="{nome}"'},
     )
 
@@ -31,11 +39,15 @@ def modelo_atuais():
     return _modelo(False)
 
 
-def _pagina(request, usuario, con, erro=None):
+def _pagina(request, usuario, con, erro=None, status=None, **contexto):
+    status = status or (422 if erro else 200)
+    if request.headers.get(PARCIAL):
+        return pagina(request, "importar/_resultado.html", usuario=usuario, erro=erro, status=status,
+                      **contexto)
     return pagina(
-        request, "importar/index.html", usuario=usuario, erro=erro, status=422 if erro else 200,
-        anteriores=analises.listar(con, usuario["empresa_id"]),
-        max_linhas=f"{MAX_LINHAS:,}".replace(",", "."), max_corpo_mb=MAX_CORPO_MB,
+        request, "importar/index.html", usuario=usuario, erro=erro, status=status,
+        anteriores=analises.listar(con, usuario["empresa_id"]), recarregada=True,
+        max_linhas=inteiro(MAX_LINHAS), max_corpo_mb=MAX_CORPO_MB, **contexto,
     )
 
 
@@ -44,41 +56,162 @@ def importar(request: Request, usuario=Depends(exigir_cliente), con=Depends(banc
     return _pagina(request, usuario, con)
 
 
-def _ler(arquivo, titulo):
-    if not arquivo or not arquivo.filename:
-        raise ErroNosDados(f"{titulo} — selecione um arquivo.")
-    try:
-        return ler_arquivo(arquivo.filename, arquivo.file.read())
-    except ErroNosDados as erro:
-        raise ErroNosDados(f"{titulo} — {erro}") from erro
+async def _campos(request: Request) -> dict[str, str]:
+    return {nome: valor for nome, valor in (await request.form()).multi_items() if isinstance(valor, str)}
 
 
-def _relatorio(historico, atuais):
-    try:
-        return gerar_relatorio(historico, atuais)
-    except ErroNosDados:
-        # Só repita a validação em caso de erro, para identificar a tabela afetada.
-        for titulo, tabela, passado in [("Histórico", historico, True), ("Clientes atuais", atuais, False)]:
-            try:
-                validar(tabela, passado)
-            except ErroNosDados as erro:
-                raise ErroNosDados(f"{titulo} — {erro}") from erro
-        raise
+def _linhas_iguais(texto: str) -> str:
+    return texto.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _escolhas(campos: dict) -> dict:
+    """A correspondência de colunas, só depois que a pessoa a confirmou.
+
+    Cada campo é `mapa_<arquivo>_<coluna>` = "posição:nome na planilha", ou vazio.
+    """
+    escolhas = {}
+    if campos.get("mapa_confirmado") != "1":
+        return escolhas
+    for campo, valor in campos.items():
+        achado = re.fullmatch(r"mapa_(historico|atuais)_([a-z0-9_]+)", campo)
+        if achado:
+            posicao, _, nome = valor.partition(":")
+            escolha = (int(posicao), _linhas_iguais(nome).strip()) if posicao.isdecimal() else (None, "")
+            escolhas.setdefault(achado[1], {})[achado[2]] = escolha
+    return escolhas
+
+
+def _envios(historico: UploadFile | None, atuais: UploadFile | None) -> dict:
+    """Lidos na memória: nada vai para o disco nem para o banco."""
+    return {chave: (arquivo.filename, arquivo.file.read()) if arquivo and arquivo.filename else None
+            for chave, arquivo in (("historico", historico), ("atuais", atuais))}
+
+
+def _colunas_para_escolher(arquivo) -> dict | None:
+    """O que a tela mostra na correspondência: o que foi reconhecido como o quê."""
+    if not arquivo.verificacao:
+        return None
+    planilha = arquivo.planilha
+    cabecalho = [_linhas_iguais(nome) for nome in planilha.cabecalho]
+    linhas = []
+    for item in arquivo.verificacao.colunas:
+        escolhida = item.posicao if item.posicao is not None else item.sugestao
+        exemplo = ""
+        if escolhida is not None:
+            exemplo = next((t for _, linha in planilha.linhas[:50]
+                            if (t := texto_de(linha[escolhida])) is not None), "")
+        if item.posicao is not None:
+            como = item.como
+        elif item.sugestao is not None:
+            como = f"sugestão ({item.motivo_sugestao}): confirme"
+        else:
+            como = "não encontrada"
+        linhas.append({
+            "coluna": item.coluna, "obrigatoria": item.obrigatoria, "escolhida": escolhida,
+            "como": como, "exemplo": exemplo[:40], "certa": item.como == "mesmo nome",
+            "pendente": item.posicao is None and (item.obrigatoria or item.sugestao is not None),
+        })
+    return {
+        "linhas": linhas,
+        "opcoes": [(posicao, nome, nome[:60] or f"coluna {posicao + 1} (sem nome)")
+                   for posicao, nome in enumerate(cabecalho)],
+        "abrir": any(x["pendente"] or x["como"] == "escolhida por você" for x in linhas),
+    }
+
+
+def _relatorio_da_checagem(checagem: Checagem, escolhas: dict) -> dict:
+    """O que o _resultado.html precisa."""
+    arquivos = []
+    for chave, arquivo in checagem.arquivos.items():
+        partes = []
+        for titulo, gravidade_erro in (("Impede a análise", True), ("Atenção", False)):
+            problemas = [p for p in arquivo.problemas if (p.gravidade == ERRO) == gravidade_erro]
+            grupos, ocultos = agrupar(problemas)
+            partes.append({"titulo": titulo, "erro": gravidade_erro, "grupos": grupos,
+                           "ocultos": ocultos, "total": len(problemas)})
+        arquivos.append({
+            "chave": chave, "titulo": arquivo.titulo, "partes": partes,
+            "erros": len(arquivo.erros), "atencoes": len(arquivo.problemas) - len(arquivo.erros),
+            "linhas": len(arquivo.planilha.linhas) if arquivo.planilha.legivel else None,
+            "marcavel": arquivo.planilha.legivel and bool(arquivo.problemas),
+            "colunas": _colunas_para_escolher(arquivo),
+        })
+    return {
+        "arquivos": arquivos, "erros": len(checagem.erros), "aprovada": checagem.aprovada,
+        "faltando": [titulo for chave, titulo in TITULOS.items() if chave not in checagem.arquivos],
+        "prontidao": prontidao(checagem), "confirmado": bool(escolhas),
+    }
+
+
+def _primeiro_erro(checagem: Checagem) -> str:
+    primeiro = checagem.erros[0]
+    mensagem = f"{TITULOS[primeiro.arquivo]} — {primeiro.frase}"
+    outros = len(checagem.erros) - 1
+    if outros:
+        mensagem += f" (e mais {inteiro(outros)}: veja a lista abaixo)"
+    return mensagem
+
+
+@rotas.post("/importar/verificar", dependencies=[Depends(verificar_csrf)])
+def verificar(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
+              campos=Depends(_campos), usuario=Depends(exigir_cliente), con=Depends(banco)):
+    envios, escolhas = _envios(historico, atuais), _escolhas(campos)
+    if not any(envios.values()):
+        return _pagina(request, usuario, con, "Selecione pelo menos um arquivo para verificar.")
+    checagem = checar(envios, escolhas)
+    return _pagina(request, usuario, con, relatorio=_relatorio_da_checagem(checagem, escolhas))
+
+
+@rotas.post("/importar/marcada", dependencies=[Depends(verificar_csrf)])
+def marcada(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
+            campos=Depends(_campos), usuario=Depends(exigir_cliente), con=Depends(banco)):
+    chave = campos.get("arquivo_marcado", "")
+    if chave not in MARCADAS:
+        raise HTTPException(400, "Escolha qual planilha baixar.")
+    envios, escolhas = _envios(historico, atuais), _escolhas(campos)
+    if not envios[chave]:
+        return _pagina(request, usuario, con, f"{TITULOS[chave]} — selecione o arquivo de novo.")
+    checagem = checar(envios, escolhas)
+    arquivo = checagem.arquivos[chave]
+    if not arquivo.planilha.legivel:
+        return _pagina(request, usuario, con, f"{TITULOS[chave]} — {arquivo.erros[0].frase}",
+                       relatorio=_relatorio_da_checagem(checagem, escolhas))
+    conteudo = memoryview(planilha_marcada(arquivo, envios[chave][0]))
+    # Em pedaços: resposta em streaming não entra no limite de 4,5 MB da Vercel.
+    partes = (bytes(conteudo[i:i + 65_536]) for i in range(0, len(conteudo), 65_536))
+    return StreamingResponse(
+        partes, media_type=XLSX,
+        headers={"Content-Disposition": f'attachment; filename="{MARCADAS[chave]}"'},
+    )
 
 
 @rotas.post("/importar", dependencies=[Depends(verificar_csrf)])
 def enviar(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
-           usuario=Depends(exigir_cliente), con=Depends(banco)):
+           campos=Depends(_campos), usuario=Depends(exigir_cliente), con=Depends(banco)):
     empresa_id = usuario["empresa_id"]
+    envios, escolhas = _envios(historico, atuais), _escolhas(campos)
+    for chave, envio in envios.items():
+        if not envio:
+            return _pagina(request, usuario, con, f"{TITULOS[chave]} — selecione um arquivo.")
+    checagem = checar(envios, escolhas)
+    if checagem.erros:
+        return _pagina(request, usuario, con, _primeiro_erro(checagem),
+                       relatorio=_relatorio_da_checagem(checagem, escolhas))
+    # Nada é lido de outro jeito em silêncio: mostre antes de analisar.
+    if checagem.conversoes and campos.get("ciente") != "1":
+        return _pagina(request, usuario, con, confirmar=True,
+                       relatorio=_relatorio_da_checagem(checagem, escolhas))
     try:
-        relatorio = _relatorio(_ler(historico, "Histórico"), _ler(atuais, "Clientes atuais"))
+        dados = [checagem.arquivos[c].verificacao.dados.reset_index(drop=True) for c in TITULOS]
+        relatorio = gerar_relatorio(*dados)
         analise_id = analises.salvar(con, empresa_id, origem="arquivo", relatorio=relatorio)
-    except ErroNosDados as erro:
-        return _pagina(request, usuario, con, str(erro))
     except (ValueError, OverflowError):
         return _pagina(request, usuario, con, "Confira se os números são finitos e estão na escala correta.")
     auditar(con, "análise importada", usuario["id"], empresa_id, f"Análise {analise_id}")
-    return RedirectResponse(f"/painel?analise={analise_id}", 303)
+    destino = f"/painel?analise={analise_id}"
+    if request.headers.get(PARCIAL):
+        return Response(status_code=204, headers={"X-Estanque-Destino": destino})
+    return RedirectResponse(destino, 303)
 
 
 @rotas.post("/importar/{analise_id}/apagar", dependencies=[Depends(verificar_csrf)])

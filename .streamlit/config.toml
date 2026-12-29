@@ -1,2 +1,9 @@
 [browser]
 gatherUsageStats = false
+
+# A cor da marca em cada tema. Sem um [theme] solto, o app segue o tema do sistema.
+[theme.light]
+primaryColor = "#0b6670"
+
+[theme.dark]
+primaryColor = "#45c1c4"

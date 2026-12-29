@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titulo %}Resultados · Estanque{% endblock %}
+
+{% macro grafico(fonte, formato, titulo, explicacao, coluna, valor) %}
+<section class="cartao grafico" data-grafico="evolucao" data-fonte="{{ fonte }}" data-formato="{{ formato }}" data-titulo="{{ titulo }}">
+  <h2>{{ titulo }}</h2>
+  <p class="texto-suave">{{ explicacao }}</p>
+  <div class="grafico-area"></div>
+  <button type="button" class="botao-secundario ver-tabela" aria-expanded="false" aria-controls="tabela-{{ fonte }}" hidden>Ver tabela</button>
+  <div class="tabela-rolagem grafico-tabela" id="tabela-{{ fonte }}">
+    <table class="tabela">
+      <thead><tr><th scope="col">Análise</th><th scope="col" class="numero">{{ coluna }}</th></tr></thead>
+      <tbody>
+        {% for ponto in graficos[fonte] %}
+        <tr><td>{{ ponto.rotulo }}</td><td class="numero">{{ valor(ponto.valor) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endmacro %}
+
+{% block conteudo %}
+<div class="cabecalho"><h1>Resultados</h1></div>
+
+{% if not itens %}
+<section class="cartao vazio">
+  <h2>Ainda não há análises</h2>
+  <p class="texto-suave">Importe os dados para acompanhar a evolução e conferir as previsões.</p>
+  <a class="botao" href="/importar">Importar dados</a>
+</section>
+{% else %}
+
+{% if itens|length == 1 %}
+<section class="cartao">
+  <h2>Falta uma segunda análise para comparar</h2>
+  <p>A evolução aparece a partir de duas análises. Daqui a algumas semanas, <a href="/importar">importe os dados de novo</a>, com a situação atualizada dos clientes.</p>
+  <p>Enquanto isso, {{ janela }} dias depois desta análise, informe quem cancelou para ver se a previsão acertou.</p>
+</section>
+{% else %}
+<div class="grade dupla">
+  {% if graficos.risco %}{{ grafico("risco", "moeda", "Receita em risco", "Receita mensal em risco em cada análise.", "Receita em risco", formatar_reais) }}{% endif %}
+  {{ grafico("receita", "moeda", "Receita mensal", "Soma dos clientes atuais de cada análise.", "Receita mensal", formatar_reais) }}
+  {{ grafico("clientes", "inteiro", "Clientes", "Clientes atuais em cada análise.", "Clientes", inteiro) }}
+  {% if graficos.acerto %}{{ grafico("acerto", "porcento", "Acerto das previsões conferidas", "Parte dos de maior risco que cancelou. O traço horizontal marca o que o acaso acertaria.", "Acerto", porcento1) }}{% endif %}
+</div>
+{% endif %}
+
+<section class="cartao">
+  <h2>Análise por análise</h2>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Análises comparadas">
+    <table class="tabela">
+      <thead>
+        <tr>
+          <th scope="col">Análise</th>
+          <th scope="col" class="numero">Clientes</th>
+          <th scope="col" class="numero">Receita mensal</th>
+          <th scope="col" class="numero">Receita em risco</th>
+          <th scope="col" class="numero">Acerto</th>
+          <th scope="col" class="numero">Acaso</th>
+          <th scope="col">Conferência</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in itens|reverse %}
+        {% set a = i.avaliacao %}
+        <tr>
+          <td><a href="/painel?analise={{ i.id }}">{{ i.data }}</a></td>
+          <td class="numero">{{ inteiro(i.clientes) }}</td>
+          <td class="numero">{{ i.mrr|reais }}</td>
+          <td class="numero">{{ i.mrr_em_risco|reais if i.mrr_em_risco is not none else "sem previsão" }}</td>
+          <td class="numero">{{ porcento1(a.acerto) if a and a.conclui else "—" }}</td>
+          <td class="numero">{{ porcento1(a.taxa) if a and a.conclui else "—" }}</td>
+          <td>
+            {% if a and not a.conclui %}<span class="etiqueta">Poucos casos para concluir</span>
+            {% elif a and i.verificacao.dias < janela %}<span class="etiqueta">Conferida antes de {{ janela }} dias</span>
+            {% elif a and a.poucos %}<span class="etiqueta">Indício, não prova</span>
+            {% endif %}
+            {% if i.mrr_em_risco is not none %}
+            <a href="/resultados/{{ i.id }}" aria-label="{{ 'Ver a conferência' if a else 'Conferir a previsão' }} da análise de {{ i.data }}">{{ "Ver" if a else "Conferir" }}</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if ha_mais %}<p class="texto-suave">Mostrando as {{ maximo }} análises mais recentes.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if itens|length > 1 %}
+<script type="application/json" id="dados-evolucao">{{ graficos|tojson }}</script>
+<script src="/static/resultados.js"></script>
+{% endif %}
+{% endblock %}

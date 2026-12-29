@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block titulo %}Conferir a previsão · Estanque{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Conferir a previsão</h1>
+    <p class="texto-suave">Análise de {{ data }}</p>
+  </div>
+  <div class="acoes">
+    <a class="botao-secundario" href="/resultados">Voltar aos resultados</a>
+    <a class="botao-secundario" href="/painel?analise={{ analise_id }}">Ver o painel</a>
+  </div>
+</div>
+
+{% if erro %}<p class="aviso aviso-erro" role="alert"><strong>{{ erro }}</strong></p>{% endif %}
+
+{% if not tem_previsao %}
+<section class="cartao">
+  <h2>Nada para conferir</h2>
+  <p>Esta análise traz só o diagnóstico do histórico, sem previsão por cliente.</p>
+</section>
+{% else %}
+
+{% if resumo %}
+<section class="cartao confianca" aria-labelledby="titulo-resultado">
+  <h2 id="titulo-resultado">O que aconteceu</h2>
+  <p><strong>{{ avaliacao.texto }}</strong></p>
+  {% if avaliacao.poucos %}
+  <p class="aviso" role="note">São poucos cancelamentos: trate como indício, não como prova.</p>
+  {% endif %}
+  {% if resumo.dias < janela %}
+  <p class="aviso" role="note">Conferido {{ resumo.dias }} dias depois da análise, antes dos {{ janela }}: quem aparece como “ficou” ainda pode cancelar.</p>
+  {% endif %}
+  <p class="texto-suave">Conferido em {{ conferida_em }}. Enviar outro arquivo substitui este resultado.</p>
+</section>
+
+<section class="grade indicadores" aria-label="Números da conferência">
+  <div class="cartao indicador">
+    <h2>Clientes comparados</h2>
+    <p class="valor">{{ inteiro(resumo.comparados) }}</p>
+    <p class="texto-suave">de {{ inteiro(resumo.total) }} da análise</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Sem resultado</h2>
+    <p class="valor">{{ inteiro(resumo.sem_resultado) }}</p>
+    <p class="texto-suave">fora do arquivo ou em branco</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Cancelaram</h2>
+    <p class="valor">{{ inteiro(resumo.cancelamentos) }}</p>
+    <p class="texto-suave">{{ porcento1(avaliacao.taxa) }} dos comparados</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Receita mensal perdida</h2>
+    <p class="valor">{{ resumo.mrr_perdido|reais }}</p>
+    <p class="texto-suave">somando quem cancelou</p>
+  </div>
+</section>
+{% if resumo.fora_da_analise %}
+<p class="aviso" role="note">Linhas do arquivo com um cliente_id que não está nesta análise, deixadas de fora: {{ inteiro(resumo.fora_da_analise) }}.</p>
+{% endif %}
+
+{% if resumo.cancelamentos %}
+<section class="cartao confianca">
+  <h2>Os de maior risco cancelaram?</h2>
+  <p>Cancelaram {{ inteiro(resumo.cancelamentos) }} clientes. Olhamos os {{ inteiro(resumo.cancelamentos) }} que a previsão colocou com maior risco:
+    <strong>{{ inteiro(resumo.acertos_topo) }} deles cancelaram</strong>.
+    Escolhendo ao acaso, o esperado seria cerca de {{ "%.1f"|format(avaliacao.acaso)|replace(".", ",") }}.</p>
+
+  <h3>Receita perdida que estava apontada</h3>
+  <p>Dos {{ resumo.mrr_perdido|reais }} de receita mensal perdida, <strong>{{ resumo.mrr_perdido_apontado|reais }}</strong> vinham de clientes que estavam entre esses de maior risco.</p>
+  <p class="texto-suave">Para os comparados, a análise estimava {{ resumo.mrr_em_risco_previsto|reais }} de receita em risco por mês.</p>
+</section>
+{% endif %}
+
+<section class="cartao">
+  <h2>Cancelamento por faixa de risco</h2>
+  <p class="texto-suave">Se a previsão funciona, quem estava nas faixas mais altas cancela mais.</p>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Cancelamento por faixa de risco">
+    <table class="tabela">
+      <thead><tr><th scope="col">Risco previsto</th><th scope="col" class="numero">Clientes</th><th scope="col" class="numero">Cancelaram</th><th scope="col" class="numero">Aconteceu</th><th scope="col" class="numero">Previsto em média</th></tr></thead>
+      <tbody>
+        {% for f in resumo.faixas %}
+        <tr>
+          <td>{{ f.faixa }}</td>
+          <td class="numero">{{ inteiro(f.clientes) }}</td>
+          <td class="numero">{{ inteiro(f.cancelaram) }}</td>
+          <td class="numero">{{ porcento1(f.cancelaram / f.clientes) if f.clientes else "—" }}</td>
+          <td class="numero">{{ porcento1(f.previsto) if f.clientes else "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="texto-suave">Se a equipe agiu sobre os clientes apontados e segurou alguns, a previsão parece errar mais do que errou.</p>
+</section>
+{% endif %}
+
+<section class="cartao">
+  <h2>{{ "Enviar outro arquivo" if resumo else "Enviar o que aconteceu" }}</h2>
+  <p class="{{ 'aviso' if faltam else 'texto-suave' }}" role="note">O certo é conferir {{ janela }} dias depois da análise, ou seja, a partir de {{ liberada }}.
+    {% if faltam %}Ainda faltam {{ faltam }} dias: quem hoje parece ter ficado pode cancelar até lá.{% endif %}</p>
+  <p>Baixe o modelo, que já traz os códigos desta análise. Em <code>cancelou</code>, escreva <strong>1</strong> para quem cancelou nos {{ janela }} dias depois da análise e <strong>0</strong> para quem continuou.
+    Preencha os dois casos: linha em branco conta como sem resultado.</p>
+  <p><a class="botao-secundario" href="/resultados/{{ analise_id }}/modelo.xlsx">Baixar modelo preenchido (.xlsx)</a></p>
+  <form method="post" action="/resultados/{{ analise_id }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo"><span>Arquivo com <code>cliente_id</code> e <code>cancelou</code></span>
+      <input type="file" name="arquivo" accept=".csv,.xlsx" required>
+      <small class="texto-suave">Excel (.xlsx) ou CSV, até {{ max_linhas }} clientes e {{ max_corpo_mb }} MB. Guardamos só os totais da conferência, não o arquivo.</small>
+    </label>
+    <button class="botao" type="submit">Conferir</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

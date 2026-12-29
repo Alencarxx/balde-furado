@@ -20,6 +20,7 @@
     {{ link("/painel", "Painel", caminho == "/painel") }}
     {{ link("/clientes", "Clientes em risco", caminho == "/clientes") }}
     {{ link("/importar", "Importar dados", caminho.startswith("/importar")) }}
+    {{ link("/resultados", "Resultados", caminho.startswith("/resultados")) }}
     {% endif %}
     <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ usuario.csrf }}">
       <button class="botao-secundario">Sair</button></form>

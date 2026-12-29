@@ -10,7 +10,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from balde.dados import ErroNosDados
+from balde.dados import JANELA_DIAS, ErroNosDados
 
 # variável -> furo
 FUROS = {
@@ -67,11 +67,39 @@ def _pipeline():
 @dataclass
 class Resultado:
     pipeline: object
+    metodo: str
     auc: float
     taxa_base: float
     acerto_top10: float
     clientes: int
     cancelamentos: int
+    avaliados: int
+    regra_apontados: int
+    regra_acerto: float
+    modelo_acerto_igual: float  # apontando a mesma quantidade que a regra
+
+
+def regra_simples(x: pd.DataFrame) -> pd.Series:
+    """O que qualquer equipe faria sem modelo."""
+    return (x["variacao_logins"] <= -0.5) | (x["faturas_atrasadas_90d"] > 0)
+
+
+def _separar_no_tempo(historico: pd.DataFrame, y: pd.Series):
+    """Treina no passado e testa depois, ou None se os dados não permitirem.
+
+    O intervalo entre os dois evita treinar com desfechos que, na data do
+    teste, ainda não seriam conhecidos.
+    """
+    if "data_foto" not in historico:
+        return None
+    corte = historico["data_foto"].quantile(0.7)
+    treino = historico["data_foto"] <= corte - pd.Timedelta(days=JANELA_DIAS)
+    teste = historico["data_foto"] > corte
+    if min(y[treino].sum(), (1 - y[treino]).sum()) < MINIMO_POR_CLASSE:
+        return None
+    if min(y[teste].sum(), (1 - y[teste]).sum()) < 10:
+        return None
+    return treino, teste
 
 
 def treinar(historico: pd.DataFrame) -> Resultado:
@@ -82,17 +110,46 @@ def treinar(historico: pd.DataFrame) -> Resultado:
             f"{MINIMO_POR_CLASSE} que ficaram. O arquivo tem {y.sum()} e {(1 - y).sum()}."
         )
     x = variaveis(historico)
-    # Cada cliente é avaliado por um modelo que não o viu no treino.
-    corte = StratifiedKFold(5, shuffle=True, random_state=42)
-    prob = cross_val_predict(_pipeline(), x, y, cv=corte, method="predict_proba")[:, 1]
-    topo = np.argsort(-prob)[: max(1, len(y) // 10)]
+    separacao = _separar_no_tempo(historico, y)
+    if separacao:
+        treino, teste = separacao
+        prob = _pipeline().fit(x[treino], y[treino]).predict_proba(x[teste])[:, 1]
+        x_prova, y_prova, metodo = x[teste], y[teste].to_numpy(), "tempo"
+    else:
+        dobras = StratifiedKFold(5, shuffle=True, random_state=42)
+        prob = cross_val_predict(_pipeline(), x, y, cv=dobras, method="predict_proba")[:, 1]
+        x_prova, y_prova, metodo = x, y.to_numpy(), "cruzada"
+
+    do_maior_risco = y_prova[np.argsort(-prob)]
+    regra = regra_simples(x_prova).to_numpy()
+    k = int(regra.sum())
     return Resultado(
         pipeline=_pipeline().fit(x, y),
-        auc=float(roc_auc_score(y, prob)),
-        taxa_base=float(y.mean()),
-        acerto_top10=float(y.to_numpy()[topo].mean()),
+        metodo=metodo,
+        auc=float(roc_auc_score(y_prova, prob)),
+        taxa_base=float(y_prova.mean()),
+        acerto_top10=float(do_maior_risco[: max(1, len(y_prova) // 10)].mean()),
         clientes=len(y),
         cancelamentos=int(y.sum()),
+        avaliados=len(y_prova),
+        regra_apontados=k,
+        regra_acerto=float(y_prova[regra].mean()) if k else 0.0,
+        modelo_acerto_igual=float(do_maior_risco[:k].mean()) if k else 0.0,
+    )
+
+
+def diagnostico(historico: pd.DataFrame) -> pd.DataFrame:
+    """Cancelamento por tempo de casa. Não depende do modelo."""
+    faixa = pd.cut(
+        historico["meses_de_casa"], [-1, 3, 6, 12, 24, np.inf],
+        labels=["Até 3 meses", "4 a 6", "7 a 12", "13 a 24", "Mais de 24"],
+    )
+    return (
+        historico.assign(faixa=faixa, perdido=historico["mrr"] * historico["cancelou"])
+        .groupby("faixa", observed=True)
+        .agg(clientes=("cliente_id", "size"), cancelaram=("cancelou", "sum"),
+             taxa=("cancelou", "mean"), mrr_perdido=("perdido", "sum"))
+        .reset_index()
     )
 
 

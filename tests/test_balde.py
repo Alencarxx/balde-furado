@@ -1,8 +1,9 @@
 import numpy as np
+import pandas as pd
 import pytest
 
 from balde.dados import ErroNosDados, gerar_ficticios, ler_csv, validar
-from balde.modelo import analisar, resumo_por_furo, treinar
+from balde.modelo import analisar, diagnostico, resumo_por_furo, treinar
 
 
 @pytest.fixture(scope="module")
@@ -64,3 +65,24 @@ def test_erros_claros(estraga, mensagem):
 def test_recusa_historico_pequeno():
     with pytest.raises(ErroNosDados, match="pelo menos"):
         treinar(validar(gerar_ficticios(40, True), True))
+
+
+def test_testa_em_meses_posteriores_quando_ha_datas(resultado):
+    assert resultado.metodo == "tempo"
+    assert resultado.avaliados < resultado.clientes
+    sem_data = validar(gerar_ficticios(2000, True).drop(columns="data_foto"), True)
+    assert treinar(sem_data).metodo == "cruzada"
+
+
+def test_recusa_foto_recente():
+    df = gerar_ficticios(10, True)
+    df.loc[0, "data_foto"] = pd.Timestamp.now().strftime("%d/%m/%Y")
+    with pytest.raises(ErroNosDados, match="menos de 60 dias"):
+        validar(df, True)
+
+
+def test_diagnostico_fecha_com_o_total():
+    historico = validar(gerar_ficticios(200, True), True)
+    tabela = diagnostico(historico)
+    assert tabela["clientes"].sum() == 200
+    assert tabela["cancelaram"].sum() == historico["cancelou"].sum()

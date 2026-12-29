@@ -33,7 +33,7 @@ O prazo de 60 dias é um ponto de partida. Contratos anuais pedem uma janela lig
 
 ## Limites da versão atual
 
-- Usa validação cruzada, ainda não o teste em meses posteriores.
-- Não compara com a regra simples nem separa cancelamento involuntário.
-- Exige ao menos 30 cancelamentos no histórico, o que é o mínimo para rodar, não garantia de confiança. Para bases menores, entregar o diagnóstico sem modelo.
+- O teste em meses posteriores exige a coluna `data_foto` e histórico suficiente; sem isso, usa validação cruzada.
+- O diagnóstico separa falha de pagamento (coluna opcional `tipo_cancelamento`), mas a previsão ainda junta os dois tipos.
+- Exige ao menos 30 cancelamentos no histórico, o que é o mínimo para rodar, não garantia de confiança. Com menos que isso, o app mostra só o diagnóstico.
 - A demonstração usa dados fictícios. Seus números não provam que o modelo funciona em empresas reais.

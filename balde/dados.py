@@ -15,10 +15,27 @@ NUMERICAS = [
     "faturas_atrasadas_90d", "nps",
 ]
 PODE_FALTAR = {"nps"}  # nem todo cliente responde à pesquisa
+JANELA_DIAS = 60
 
 
 class ErroNosDados(ValueError):
     """Problema no arquivo que o usuário consegue corrigir."""
+
+
+def _datas(serie: pd.Series) -> pd.Series:
+    """Aceita 31/12/2025 e 2025-12-31."""
+    texto = serie.astype("string").str.strip()
+    datas = pd.to_datetime(texto, format="%d/%m/%Y", errors="coerce").fillna(
+        pd.to_datetime(texto, format="%Y-%m-%d", errors="coerce")
+    )
+    if datas.isna().any():
+        raise ErroNosDados("A coluna 'data_foto' deve ter datas como 31/12/2025, sem vazios.")
+    if (datas > pd.Timestamp.now() - pd.Timedelta(days=JANELA_DIAS)).any():
+        raise ErroNosDados(
+            f"Há fotos com menos de {JANELA_DIAS} dias no histórico: "
+            "ainda não dá para saber se esses clientes vão cancelar."
+        )
+    return datas
 
 
 def _numero(serie: pd.Series) -> pd.Series:
@@ -78,6 +95,14 @@ def validar(df: pd.DataFrame, historico: bool) -> pd.DataFrame:
     for coluna in ["onboarding_concluido"] + (["cancelou"] if historico else []):
         if not df[coluna].isin([0, 1]).all():
             raise ErroNosDados(f"A coluna '{coluna}' deve ter só 0 ou 1.")
+    if historico and "data_foto" in df:
+        df["data_foto"] = _datas(df["data_foto"])
+    if historico and "tipo_cancelamento" in df:
+        tipo = df["tipo_cancelamento"].astype("string").str.strip().str.lower()
+        tipo = tipo.str.replace("á", "a", regex=False).replace("", pd.NA)
+        if not tipo.dropna().isin(["voluntario", "involuntario"]).all():
+            raise ErroNosDados("'tipo_cancelamento' deve ser voluntario, involuntario ou vazio.")
+        df["tipo_cancelamento"] = tipo
     return df
 
 
@@ -117,4 +142,10 @@ def gerar_ficticios(n: int, historico: bool, semente: int = 42) -> pd.DataFrame:
             + 0.55 * abertos + 0.95 * atrasos - 0.012 * meses + r.normal(0, 0.5, n)
         )
         df["cancelou"] = r.binomial(1, 1 / (1 + np.exp(-logito)))
+        dias = pd.to_timedelta(r.integers(0, 365, n), unit="D")
+        df["data_foto"] = (pd.Timestamp("2025-01-01") + dias).strftime("%d/%m/%Y")
+        falhou = r.random(n) < np.where(atrasos > 0, 0.6, 0.05)
+        df["tipo_cancelamento"] = np.where(
+            df["cancelou"] == 0, "", np.where(falhou, "involuntario", "voluntario")
+        )
     return df

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório para a diretoria · {{ usuario.empresa_nome }}{% endblock %}
+{% block conteudo %}
+{% set p = relatorio.previsao %}
+<div class="cabecalho">
+  <div>
+    <h1>Relatório para a diretoria</h1>
+    <p>{{ usuario.empresa_nome }} · Análise de {{ descricao }}</p>
+  </div>
+  <div class="acoes">
+    <a class="botao-secundario" href="/painel?analise={{ analise_id }}">Voltar ao painel</a>
+    <button class="botao" id="imprimir">Imprimir / salvar em PDF</button>
+  </div>
+</div>
+<section class="cartao">
+  <h2>Resumo</h2>
+  <p>{{ inteiro(relatorio.atuais.clientes) }} clientes atuais geram {{ relatorio.atuais.mrr|reais }} por mês.
+    A taxa histórica de cancelamento foi de {{ porcento1(relatorio.historico.taxa) }}.</p>
+  {% if relatorio.aviso %}<p class="aviso">{{ relatorio.aviso }}</p>{% endif %}
+  {% if p %}
+  <p><strong>Receita em risco estimada em {{ p.mrr_em_risco|reais }} por mês.</strong>
+    A estimativa pondera a receita de cada cliente pelo risco de cancelamento.</p>
+  <h2>Acompanhamento atual dos clientes da análise</h2>
+  <p>{{ inteiro(totais.contatado) }} contatado{{ "s" if totais.contatado != 1 }} ·
+    {{ inteiro(totais.resolvido) }} resolvido{{ "s" if totais.resolvido != 1 }} ·
+    {{ inteiro(totais.nenhuma) }} sem marcação</p>
+  {% else %}<p>Sem previsão por cliente nesta análise.</p>{% endif %}
+</section>
+{% if p %}
+<section class="cartao">
+  <h2>Receita em risco por furo</h2>
+  <p>O furo indica o principal sinal associado ao risco. A causa precisa ser confirmada com o cliente.</p>
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Furo principal</th><th class="numero">Clientes</th><th class="numero">Receita mensal em risco</th></tr></thead>
+      <tbody>
+      {% for f in p.furos %}
+        <tr><td>{{ f.furo_principal }}</td><td class="numero">{{ inteiro(f.clientes) }}</td><td class="numero">{{ f.mrr_em_risco|reais }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="cartao">
+  <h2>Dez clientes com maior receita em risco</h2>
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Cliente</th><th class="numero">Receita em risco</th><th class="numero">Risco</th><th>Furo principal</th><th>Situação atual</th></tr></thead>
+      <tbody>
+      {% for c in na_tela[:10] %}
+        <tr><td>{{ codigo_curto(c.cliente_id) }}</td><td class="numero">{{ c.mrr_em_risco|reais }}</td>
+          <td class="numero">{{ porcento1(c.risco) }}</td><td>{{ c.furo_principal }}</td>
+          <td>{{ situacoes.get(c.cliente_id|string, "nenhuma")|capitalize }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/imprimir.js"></script>{% endblock %}

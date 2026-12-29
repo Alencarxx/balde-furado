@@ -118,6 +118,9 @@ def test_csv_sai_em_streaming(cliente_http, salvar, demonstracao):
         def execute(self, *_):
             return self
 
+        def fetchall(self):
+            return []
+
         def fetchone(self):
             return {"id": 1, "origem": "api", "criada_em": "2026-01-01 00:00:00",
                     "relatorio": __import__("json").dumps(relatorio)}

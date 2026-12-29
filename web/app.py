@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.exceptions import HTTPException
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from web.banco import criar_esquema
 from web.paginas import PASTA, pagina
@@ -61,7 +63,18 @@ async def _trocar(request, erro):
 async def _erro(request: Request, erro: HTTPException):
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": erro.detail}, erro.status_code, headers=erro.headers)
-    return pagina(request, "erro.html", status=erro.status_code, mensagem=erro.detail)
+    padrao = {404: "Página não encontrada.", 405: "Esta página não aceita esse tipo de envio."}
+    mensagem = erro.detail
+    if mensagem in ("Not Found", "Method Not Allowed"):  # textos do próprio framework
+        mensagem = padrao[erro.status_code]
+    return pagina(request, "erro.html", status=erro.status_code, mensagem=mensagem)
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalido(request: Request, erro: RequestValidationError):
+    if request.url.path.startswith("/api/"):
+        return await request_validation_exception_handler(request, erro)
+    return pagina(request, "erro.html", status=422, mensagem="O endereço ou o formulário tem um valor inválido.")
 
 
 @app.get("/", include_in_schema=False)

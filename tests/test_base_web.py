@@ -81,3 +81,12 @@ def test_chave_api_guardada_so_como_hash(con, criar_usuario):
 
 def test_recusa_envio_grande(cliente_http):
     assert cliente_http.post("/x", content=b"0" * (20 * 1024 * 1024 + 1)).status_code == 413
+
+
+def test_erros_em_pagina_propria(cliente_http, criar_usuario, entrar_como):
+    r = cliente_http.get("/nao-existe")
+    assert r.status_code == 404 and "Página não encontrada" in r.text
+    assert cliente_http.get("/api/nao-existe").json()["detail"] == "Not Found"
+    entrar_como(criar_usuario("c@a.com", "Acme"))
+    r = cliente_http.get("/painel?analise=abc")
+    assert r.status_code == 422 and "valor inválido" in r.text

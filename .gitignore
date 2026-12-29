@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.streamlit/secrets.toml
+
+# Dados de clientes nunca vão para o GitHub
+dados/*
+!dados/.gitkeep
+*.csv
+*.xlsx
+*.parquet

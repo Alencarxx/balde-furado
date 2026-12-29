@@ -1,7 +1,7 @@
 import streamlit as st
 
-from balde.dados import ErroNosDados, gerar_ficticios, ler_csv, validar
-from balde.modelo import analisar, diagnostico, resumo_por_furo, treinar
+from estanque.dados import ErroNosDados, gerar_ficticios, ler_csv, validar
+from estanque.modelo import analisar, diagnostico, resumo_por_furo, treinar
 
 
 def reais(valor: float) -> str:
@@ -12,12 +12,17 @@ def csv(df) -> bytes:
     return df.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
 
 
-st.set_page_config(page_title="Balde Furado", layout="wide")
-st.title("Onde o seu balde está furando?")
-st.caption("Risco de cancelamento nos próximos 60 dias, para SaaS por assinatura.")
+st.set_page_config(page_title="Estanque", layout="wide")
+st.title("Estanque")
+st.caption("IA que prevê perdas de clientes com base em dados. "
+           "Risco de cancelamento em 60 dias, para SaaS por assinatura.")
+
+# Sem login, dados reais só podem entrar quando o app atende apenas este computador.
+LOCAL = st.get_option("server.address") == "localhost"
 
 with st.sidebar:
-    origem = st.radio("Dados", ["Demonstração (fictícios)", "Meus arquivos"])
+    opcoes = ["Demonstração (fictícios)"] + (["Meus arquivos"] if LOCAL else [])
+    origem = st.radio("Dados", opcoes)
     arq_historico = arq_atuais = None
     if origem == "Meus arquivos":
         arq_historico = st.file_uploader("1. Histórico, com a coluna cancelou", type="csv")

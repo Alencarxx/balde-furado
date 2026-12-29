@@ -10,7 +10,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from balde.dados import JANELA_DIAS, ErroNosDados
+from estanque.dados import JANELA_DIAS, ErroNosDados
 
 # variável -> furo
 FUROS = {

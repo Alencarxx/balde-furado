@@ -1,9 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
+from streamlit import config
+from streamlit.testing.v1 import AppTest
 
-from balde.dados import ErroNosDados, gerar_ficticios, ler_csv, validar
-from balde.modelo import analisar, diagnostico, resumo_por_furo, treinar
+from estanque.dados import ErroNosDados, gerar_ficticios, ler_csv, validar
+from estanque.modelo import analisar, diagnostico, resumo_por_furo, treinar
 
 
 @pytest.fixture(scope="module")
@@ -86,3 +88,17 @@ def test_diagnostico_fecha_com_o_total():
     tabela = diagnostico(historico)
     assert tabela["clientes"].sum() == 200
     assert tabela["cancelaram"].sum() == historico["cancelou"].sum()
+
+
+@pytest.mark.parametrize("endereco, aceita_arquivos", [
+    ("localhost", True), (None, False), ("0.0.0.0", False),
+])
+def test_so_aceita_arquivos_no_proprio_computador(endereco, aceita_arquivos):
+    anterior = config.get_option("server.address")
+    config.set_option("server.address", endereco)
+    try:
+        app = AppTest.from_file("../app.py", default_timeout=60).run()
+        assert not app.exception
+        assert ("Meus arquivos" in app.sidebar.radio[0].options) == aceita_arquivos
+    finally:
+        config.set_option("server.address", anterior)

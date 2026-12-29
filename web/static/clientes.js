@@ -12,6 +12,8 @@
   const semResultado = document.getElementById("sem-resultado");
   const ordem = new Intl.Collator("pt-BR", { numeric: true });
   const inteiro = new Intl.NumberFormat("pt-BR");
+  // Listas longas chegam cortadas do servidor: a contagem precisa dizer isso.
+  const sufixo = "cortada" in tabela.dataset ? " nesta tela" : "";
   const simples = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
   function filtrar() {
@@ -23,7 +25,7 @@
       linha.hidden = !mostra;
       if (mostra) visiveis += 1;
     }
-    contagem.textContent = `${inteiro.format(visiveis)} de ${inteiro.format(linhas.length)} clientes`;
+    contagem.textContent = `${inteiro.format(visiveis)} de ${inteiro.format(linhas.length)} clientes${sufixo}`;
     semResultado.hidden = visiveis > 0;
   }
 

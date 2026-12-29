@@ -4,12 +4,12 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import Response
+from fastapi.responses import StreamingResponse
 
 from estanque.relatorio import relatorio_demonstracao
 from web import analises
 from web.banco import banco
-from web.formatos import csv_clientes, dados_dos_graficos, inteiro, porcento1
+from web.formatos import contexto_do_relatorio, csv_em_partes
 from web.paginas import pagina
 from web.seguranca import exigir_cliente
 
@@ -39,11 +39,9 @@ def _buscar(con, empresa_id: int, analise_id: int | None) -> dict | None:
 
 
 def _pagina_painel(request: Request, relatorio: dict | None, **contexto):
-    return pagina(
-        request, "painel/painel.html", relatorio=relatorio,
-        graficos=dados_dos_graficos(relatorio) if relatorio else None,
-        inteiro=inteiro, porcento1=porcento1, **contexto,
-    )
+    if relatorio:
+        contexto.update(contexto_do_relatorio(relatorio))
+    return pagina(request, "painel/painel.html", relatorio=relatorio, **contexto)
 
 
 @rotas.get("/painel", include_in_schema=False)
@@ -77,13 +75,11 @@ def clientes(request: Request, analise: AnaliseId = None,
              usuario=Depends(exigir_cliente), con=Depends(banco)):
     atual = _buscar(con, usuario["empresa_id"], analise)
     relatorio = atual["relatorio"] if atual else None
-    previsao = relatorio["previsao"] if relatorio else None
     return pagina(
         request, "painel/clientes.html", usuario=usuario, relatorio=relatorio,
         analise_id=atual["id"] if atual else None,
         descricao=f"Análise de {_rotulo(atual)}" if atual else None,
-        furos=sorted({c["furo_principal"] for c in previsao["clientes"]}) if previsao else [],
-        porcento1=porcento1,
+        **(contexto_do_relatorio(relatorio) if relatorio else {}),
     )
 
 
@@ -92,7 +88,7 @@ def clientes_csv(analise: AnaliseId = None, usuario=Depends(exigir_cliente), con
     atual = _buscar(con, usuario["empresa_id"], analise)
     if atual is None or atual["relatorio"]["previsao"] is None:
         raise HTTPException(404, "Não há previsão por cliente para baixar.")
-    return Response(
-        csv_clientes(atual["relatorio"]["previsao"]["clientes"]), media_type="text/csv; charset=utf-8",
+    return StreamingResponse(
+        csv_em_partes(atual["relatorio"]["previsao"]["clientes"]), media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="clientes-em-risco.csv"'},
     )

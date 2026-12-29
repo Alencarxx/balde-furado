@@ -4,7 +4,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
 
-from web.formatos import dados_dos_graficos, inteiro, porcento, porcento1, reais
+from web.formatos import contexto_do_relatorio, porcento, reais
 
 PASTA = Path(__file__).parent
 _modelos = Environment(loader=FileSystemLoader(PASTA / "templates"), autoescape=True)
@@ -17,11 +17,9 @@ def _estatico(nome: str) -> str:
 
 
 def pagina_unica(arquivo: str, relatorio: dict, descricao: str) -> str:
-    previsao = relatorio["previsao"]
     html = _modelos.get_template(arquivo).render(
-        relatorio=relatorio, descricao=descricao, incorporado=True, inteiro=inteiro,
-        porcento1=porcento1, graficos=dados_dos_graficos(relatorio),
-        furos=sorted({c["furo_principal"] for c in previsao["clientes"]}) if previsao else [],
+        relatorio=relatorio, descricao=descricao, incorporado=True,
+        **contexto_do_relatorio(relatorio),
     )
     html = re.sub(r'  <link rel="icon"[^>]*>\n', "", html)
     html = html.replace('<link rel="stylesheet" href="/static/estilo.css">',

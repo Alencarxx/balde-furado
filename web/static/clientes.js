@@ -6,6 +6,8 @@
 
   const corpo = tabela.tBodies[0];
   const linhas = Array.from(corpo.rows);
+  for (const linha of linhas) linha.dataset.cliente = linha.cells[0].textContent;
+  const situacao = document.getElementById("filtro-situacao");
   const busca = document.getElementById("busca");
   const furo = document.getElementById("filtro-furo");
   const contagem = document.getElementById("contagem");
@@ -21,7 +23,8 @@
     let visiveis = 0;
     for (const linha of linhas) {
       const mostra = simples(linha.dataset.cliente).includes(termo)
-        && (!furo.value || linha.dataset.furo === furo.value);
+        && (!furo.value || linha.dataset.furo === furo.value)
+        && (!situacao?.value || linha.dataset.situacao === situacao.value);
       linha.hidden = !mostra;
       if (mostra) visiveis += 1;
     }
@@ -59,6 +62,7 @@
     th.replaceChildren(botao);
   }
 
+  situacao?.addEventListener("change", filtrar);
   busca.addEventListener("input", filtrar);
   furo.addEventListener("change", filtrar);
   document.getElementById("filtros").hidden = false;

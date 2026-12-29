@@ -180,7 +180,7 @@ def test_nome_de_cliente_e_escapado(cliente_http, con, logado, relatorio):
 def test_templates_sem_estilo_nem_script_inline():
     modelos = PASTA / "templates"
     arquivos = [modelos / "base.html", modelos / "erro.html", *(modelos / "painel").glob("*.html")]
-    assert len(arquivos) == 4
+    assert len(arquivos) == 5
     for arquivo in arquivos:
         texto = arquivo.read_text(encoding="utf-8")
         assert not re.search(r"\s(style|on[a-z]+)\s*=", texto, re.I), arquivo.name

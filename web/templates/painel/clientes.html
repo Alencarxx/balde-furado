@@ -30,6 +30,7 @@
   <p>Esta análise traz só o diagnóstico do histórico.</p>
 </section>
 {% else %}
+{% set opcoes = ["nenhuma", "contatado", "resolvido"] %}
 {% set total = previsao.clientes|length %}
 {% set cortada = na_tela|length < total %}
 {% if cortada %}
@@ -46,6 +47,14 @@
         {% for furo in furos %}<option value="{{ furo }}">{{ furo }}</option>{% endfor %}
       </select>
     </label>
+    {% if not incorporado %}
+    <label class="campo">Situação
+      <select id="filtro-situacao">
+        <option value="">Todas</option>
+        {% for s in opcoes %}<option value="{{ s }}">{{ s|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
   </div>
   <p class="texto-suave" id="contagem" role="status">{{ inteiro(na_tela|length) }} clientes{{ " nesta tela" if cortada }}</p>
   <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Lista de clientes">
@@ -58,24 +67,36 @@
           <th scope="col" class="numero" data-campo="mrr" data-numerico>Receita mensal</th>
           <th scope="col" data-campo="furo">Furo principal</th>
           <th scope="col">Ação sugerida</th>
+          {% if not incorporado %}<th scope="col">Situação</th>{% endif %}
         </tr>
       </thead>
       <tbody>
         {% for c in na_tela %}
         {% set codigo = codigo_curto(c.cliente_id) %}
-        <tr data-cliente="{{ codigo }}" data-risco="{{ c.risco }}" data-mrr="{{ c.mrr }}" data-em-risco="{{ c.mrr_em_risco }}" data-furo="{{ c.furo_principal }}">
+        {% set estado = situacoes.get(c.cliente_id|string, "nenhuma") if not incorporado else "" %}
+        <tr id="linha-{{ loop.index0 }}" data-situacao="{{ estado }}" data-cliente="" data-risco="{{ c.risco }}" data-mrr="{{ c.mrr }}" data-em-risco="{{ c.mrr_em_risco }}" data-furo="{{ c.furo_principal }}">
           <td>{{ codigo }}</td>
           <td class="numero">{{ c.mrr_em_risco|reais }}</td>
           <td class="numero">{{ porcento1(c.risco) }}</td>
           <td class="numero">{{ c.mrr|reais }}</td>
-          <td><span class="etiqueta">{{ c.furo_principal }}</span></td>
+          <td><span class="etiqueta">{{ c.furo_principal }}</span><div>{{ motivo(c) }}</div></td>
           <td class="acao">{{ c.acao_sugerida }}</td>
+          {% if not incorporado %}
+          <td><form method="post" action="/clientes/situacao?analise={{ analise_id }}">
+            <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+            <input type="hidden" name="linha" value="{{ loop.index0 }}">
+            <select name="situacao" aria-label="Situação">
+              {% for s in opcoes %}<option value="{{ s }}"{% if estado == s %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+            </select>
+            <button class="botao-secundario">Salvar</button>
+          </form></td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  <p class="texto-suave" id="sem-resultado" hidden>{% if cortada %}Nenhum cliente nesta tela com essa busca e esse furo. Ele pode estar entre os demais, que só aparecem no CSV.{% else %}Nenhum cliente com essa busca e esse furo.{% endif %}</p>
+  <p class="texto-suave" id="sem-resultado" hidden>{% if cortada %}Nenhum cliente nesta tela com esses filtros. Ele pode estar entre os demais, que só aparecem no CSV.{% else %}Nenhum cliente com esses filtros.{% endif %}</p>
 </section>
 {% endif %}
 {% endblock %}

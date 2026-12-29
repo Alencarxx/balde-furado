@@ -11,6 +11,9 @@
     <h1>{{ "Demonstração do painel" if demonstracao else "Painel" }}</h1>
     {% if descricao %}<p class="texto-suave">{{ descricao }}</p>{% endif %}
   </div>
+  {% if analise_id and not incorporado %}
+  <a class="botao-secundario" href="/relatorio?analise={{ analise_id }}">Relatório para a diretoria</a>
+  {% endif %}
   {% if demonstracao %}
   <a class="botao-secundario" href="/entrar">Entrar</a>
   {% elif anteriores and anteriores|length > 1 %}

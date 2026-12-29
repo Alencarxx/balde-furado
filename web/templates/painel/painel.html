@@ -105,7 +105,7 @@
 <section class="cartao">
   <div class="cabecalho">
     <h2>Dez clientes com maior receita em risco</h2>
-    {% if not demonstracao and not incorporado %}<a class="botao-secundario" href="/clientes?analise={{ analise_id }}">Ver todos os clientes</a>{% endif %}
+    {% if not demonstracao and not incorporado %}<a class="botao-secundario" href="/clientes?analise={{ analise_id }}">Ver a lista de clientes</a>{% endif %}
   </div>
   <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Clientes com maior receita em risco">
     <table class="tabela">
@@ -113,7 +113,7 @@
       <tbody>
         {% for c in previsao.clientes[:10] %}
         <tr>
-          <td>{{ c.cliente_id }}</td>
+          <td>{{ codigo_curto(c.cliente_id) }}</td>
           <td class="numero">{{ c.mrr_em_risco|reais }}</td>
           <td class="numero">{{ porcento1(c.risco) }}</td>
           <td class="numero">{{ c.mrr|reais }}</td>

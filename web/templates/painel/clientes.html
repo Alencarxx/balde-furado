@@ -30,9 +30,14 @@
   <p>Esta análise traz só o diagnóstico do histórico.</p>
 </section>
 {% else %}
+{% set total = previsao.clientes|length %}
+{% set cortada = na_tela|length < total %}
+{% if cortada %}
+<p class="aviso" role="note">Mostrando {{ inteiro(na_tela|length) }} de {{ inteiro(total) }} clientes, os de maior receita em risco; {% if incorporado %}use “Baixar clientes em risco”, na barra lateral,{% else %}baixe o CSV{% endif %} para ver todos. A busca, o filtro e a ordenação valem só para os clientes desta tela.</p>
+{% endif %}
 <section class="cartao">
   <div class="filtros" id="filtros" hidden>
-    <label class="campo">Buscar cliente
+    <label class="campo">{{ "Buscar cliente nesta tela" if cortada else "Buscar cliente" }}
       <input type="search" id="busca" autocomplete="off">
     </label>
     <label class="campo">Furo principal
@@ -42,9 +47,9 @@
       </select>
     </label>
   </div>
-  <p class="texto-suave" id="contagem" role="status">{{ previsao.clientes|length }} clientes</p>
+  <p class="texto-suave" id="contagem" role="status">{{ inteiro(na_tela|length) }} clientes{{ " nesta tela" if cortada }}</p>
   <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Lista de clientes">
-    <table class="tabela" id="clientes">
+    <table class="tabela" id="clientes"{% if cortada %} data-cortada{% endif %}>
       <thead>
         <tr>
           <th scope="col" data-campo="cliente">Cliente</th>
@@ -56,9 +61,10 @@
         </tr>
       </thead>
       <tbody>
-        {% for c in previsao.clientes %}
-        <tr data-cliente="{{ c.cliente_id }}" data-risco="{{ c.risco }}" data-mrr="{{ c.mrr }}" data-em-risco="{{ c.mrr_em_risco }}" data-furo="{{ c.furo_principal }}">
-          <td>{{ c.cliente_id }}</td>
+        {% for c in na_tela %}
+        {% set codigo = codigo_curto(c.cliente_id) %}
+        <tr data-cliente="{{ codigo }}" data-risco="{{ c.risco }}" data-mrr="{{ c.mrr }}" data-em-risco="{{ c.mrr_em_risco }}" data-furo="{{ c.furo_principal }}">
+          <td>{{ codigo }}</td>
           <td class="numero">{{ c.mrr_em_risco|reais }}</td>
           <td class="numero">{{ porcento1(c.risco) }}</td>
           <td class="numero">{{ c.mrr|reais }}</td>
@@ -69,7 +75,7 @@
       </tbody>
     </table>
   </div>
-  <p class="texto-suave" id="sem-resultado" hidden>Nenhum cliente com essa busca e esse furo.</p>
+  <p class="texto-suave" id="sem-resultado" hidden>{% if cortada %}Nenhum cliente nesta tela com essa busca e esse furo. Ele pode estar entre os demais, que só aparecem no CSV.{% else %}Nenhum cliente com essa busca e esse furo.{% endif %}</p>
 </section>
 {% endif %}
 {% endblock %}

@@ -1,0 +1,74 @@
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import HTTPException
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from web.banco import criar_esquema
+from web.paginas import PASTA, pagina
+from web.rotas import acesso, admin, api, importar, painel
+from web.seguranca import PrecisaEntrar, PrecisaTrocarSenha, usuario_atual
+
+MAX_CORPO = 20 * 1024 * 1024
+CABECALHOS = {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+                               "form-action 'self'; object-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "Cache-Control": "no-store",
+}
+
+
+@asynccontextmanager
+async def _inicio(_app):
+    criar_esquema()
+    yield
+
+
+app = FastAPI(title="Estanque", lifespan=_inicio, docs_url=None, redoc_url=None,
+              openapi_url="/api/openapi.json")
+app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
+for modulo in (acesso, admin, painel, importar, api):
+    app.include_router(modulo.rotas)
+
+
+@app.middleware("http")
+async def protecoes(request: Request, seguir):
+    tamanho = request.headers.get("content-length")
+    if request.method in {"POST", "PUT", "PATCH"} and tamanho is None:
+        resposta = JSONResponse({"detail": "Informe o tamanho do conteúdo."}, 411)
+    elif tamanho and (not tamanho.isdigit() or int(tamanho) > MAX_CORPO):
+        resposta = JSONResponse({"detail": "O limite é de 20 MB por envio."}, 413)
+    else:
+        resposta = await seguir(request)
+    for nome, valor in CABECALHOS.items():
+        resposta.headers.setdefault(nome, valor)
+    return resposta
+
+
+@app.exception_handler(PrecisaEntrar)
+async def _entrar(request, erro):
+    return RedirectResponse("/entrar", 303)
+
+
+@app.exception_handler(PrecisaTrocarSenha)
+async def _trocar(request, erro):
+    return RedirectResponse("/trocar-senha", 303)
+
+
+@app.exception_handler(HTTPException)
+async def _erro(request: Request, erro: HTTPException):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": erro.detail}, erro.status_code, headers=erro.headers)
+    return pagina(request, "erro.html", status=erro.status_code, mensagem=erro.detail)
+
+
+@app.get("/", include_in_schema=False)
+def inicio(usuario=Depends(usuario_atual)):
+    return RedirectResponse("/admin" if usuario["papel"] == "admin" else "/painel", 303)
+
+
+@app.get("/saude", include_in_schema=False)
+def saude():
+    return {"estado": "ok"}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Estanque{% endblock %}</title>
+  <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+  {% if usuario and not usuario.trocar_senha %}
+  <nav class="menu" aria-label="Principal">
+    <a class="marca" href="/">Estanque</a>
+    {% if usuario.papel == "admin" %}
+    <a href="/admin">Empresas</a><a href="/admin/auditoria">Auditoria</a>
+    {% else %}
+    <a href="/painel">Painel</a><a href="/clientes">Clientes em risco</a><a href="/importar">Importar dados</a>
+    {% endif %}
+    <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+      <button class="botao-secundario">Sair</button></form>
+  </nav>
+  {% endif %}
+  <main>{% block conteudo %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

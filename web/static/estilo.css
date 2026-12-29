@@ -218,7 +218,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .tabela th { color: var(--texto-suave); font-weight: 600; white-space: nowrap; }
 .tabela .numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tabela .acao { min-width: 22rem; }
 .tabela th .ordenar {
   min-height: 2rem;
   padding: 0;
@@ -308,7 +307,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .barra { fill: CanvasText; }
 }
 
-#clientes td:nth-child(5), #clientes .acao { min-width: 13rem; }
+#clientes th, #clientes td { padding-inline: .45rem; }
+#clientes th { white-space: normal; }
+#clientes td:nth-child(5) { min-width: 11rem; }
+#clientes select { min-width: 8.5rem; }
+#clientes .motivo { margin: .3rem 0; color: var(--texto-suave); font-size: .82rem; }
+#clientes .acao { margin: 0; }
 #clientes form { display: grid; gap: .4rem; }
 #clientes tr:target { background: #edf7f4; }
 

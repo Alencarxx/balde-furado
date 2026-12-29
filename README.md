@@ -41,3 +41,10 @@ Siga o [passo a passo](docs/vercel.md), que usa um banco Postgres. O plano gratu
 - [Roteiro do piloto](docs/piloto.md)
 
 Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e arquivos CSV, Excel e Parquet.
+
+## Acompanhamento e resultados
+
+- **Clientes em risco:** motivo, ação sugerida e marcação de “contatado” ou “resolvido”.
+- **Relatório para a diretoria:** botão no painel, para imprimir ou salvar em PDF.
+- **Resultados:** 60 dias depois, envie quem cancelou para conferir o acerto e ver a evolução.
+- **Esqueci minha senha:** precisa de e-mail configurado; veja [docs/email-e-dominio.md](docs/email-e-dominio.md).

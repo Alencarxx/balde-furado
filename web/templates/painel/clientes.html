@@ -66,7 +66,6 @@
           <th scope="col" class="numero" data-campo="risco" data-numerico>Risco</th>
           <th scope="col" class="numero" data-campo="mrr" data-numerico>Receita mensal</th>
           <th scope="col" data-campo="furo">Furo principal</th>
-          <th scope="col">Ação sugerida</th>
           {% if not incorporado %}<th scope="col">Situação</th>{% endif %}
         </tr>
       </thead>
@@ -79,8 +78,9 @@
           <td class="numero">{{ c.mrr_em_risco|reais }}</td>
           <td class="numero">{{ porcento1(c.risco) }}</td>
           <td class="numero">{{ c.mrr|reais }}</td>
-          <td><span class="etiqueta">{{ c.furo_principal }}</span><div>{{ motivo(c) }}</div></td>
-          <td class="acao">{{ c.acao_sugerida }}</td>
+          <td><span class="etiqueta">{{ c.furo_principal }}</span>
+            <p class="motivo">{{ motivo(c) }}</p>
+            <p class="acao"><strong>O que fazer:</strong> {{ c.acao_sugerida }}</p></td>
           {% if not incorporado %}
           <td><form method="post" action="/clientes/situacao?analise={{ analise_id }}">
             <input type="hidden" name="csrf" value="{{ usuario.csrf }}">

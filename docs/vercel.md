@@ -43,7 +43,7 @@ Abra **Settings → Environment Variables**.
 1. Deve existir `DATABASE_URL` (o Neon cria sozinho, junto com outras que o Estanque não usa).
 2. Marque **Enable access to System Environment Variables**. **Não pule este item:** é assim que o Estanque sabe que está na Vercel. Sem ele, os limites e a proteção contra tentativas de senha ficam errados.
 
-Não precisa criar mais nenhuma variável.
+Não precisa criar mais nenhuma variável para o sistema funcionar. Só o “Esqueci minha senha” exige outras, explicadas em [email-e-dominio.md](email-e-dominio.md).
 
 ## 4. Publicar de novo
 

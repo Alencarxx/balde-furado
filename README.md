@@ -9,7 +9,7 @@ Mostra a empresas de software por assinatura quais clientes podem cancelar nos p
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
-.\iniciar.bat
+.\demo-streamlit.bat
 ```
 
 Testes: `.\.venv\Scripts\python -m pytest`
@@ -17,7 +17,7 @@ Testes: `.\.venv\Scripts\python -m pytest`
 ## Versão web (login, administração, importação e API)
 
 1. `criar-admin.bat`: cria a sua conta de administrador (uma vez).
-2. `iniciar-web.bat`: abre o sistema em http://localhost:8000.
+2. `iniciar.bat`: abre o sistema em http://localhost:8000.
 
 O banco fica em `dados/estanque.db`, fora do Git. Faça cópia dele: é onde estão usuários e análises.
 
@@ -25,7 +25,7 @@ Em servidor: HTTPS com `ESTANQUE_HTTPS=1`, proxy que preserve o `Host` e repasse
 
 ## Demonstração na internet
 
-No Streamlit Community Cloud, o arquivo principal é `app.py`. Lá só aparecem dados fictícios: o envio de arquivos existe apenas quando o app é aberto por `iniciar.bat`, que atende somente este computador. O app não tem login; não libere arquivos em um servidor.
+No Streamlit Community Cloud, o arquivo principal é `app.py`. Lá só aparecem dados fictícios: o envio de arquivos existe apenas quando o app é aberto por `demo-streamlit.bat`, que atende somente este computador. O app não tem login; não libere arquivos em um servidor.
 
 ## Documentos
 

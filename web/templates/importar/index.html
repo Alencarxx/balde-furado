@@ -23,7 +23,7 @@
   <p class="aviso">Use um código no lugar de nome, e-mail ou CPF. Guardamos apenas o resultado da análise,
     que pode incluir os códigos dos clientes atuais. As planilhas não são guardadas.</p>
   <h2>3. Envie os dois arquivos</h2>
-  <p class="texto-suave">Excel (.xlsx) ou CSV, até 50.000 clientes por arquivo e 20 MB por envio.
+  <p class="texto-suave">Excel (.xlsx) ou CSV, até {{ max_linhas }} clientes por arquivo e {{ max_corpo_mb }} MB por envio.
     No Excel, lemos apenas a primeira aba.</p>
   <form method="post" action="/importar" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{ usuario.csrf }}">

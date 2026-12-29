@@ -1,5 +1,4 @@
 """Cria uma conta de administrador: python -m web.criar_admin"""
-import sqlite3
 import sys
 from getpass import getpass
 
@@ -24,14 +23,14 @@ def main() -> None:
     criar_esquema()
     con = conectar()
     try:
-        usuario_id = con.execute(
+        usuario = con.execute(
             """INSERT INTO usuarios (nome, email, senha_hash, papel, trocar_senha)
-               VALUES (?, ?, ?, 'admin', 0)""",
+               VALUES (?, ?, ?, 'admin', 0) ON CONFLICT (email) DO NOTHING RETURNING id""",
             (nome, email, senha_hash),
-        ).lastrowid
-        auditar(con, "administrador criado pelo terminal", usuario_id)
-    except sqlite3.IntegrityError:
-        sys.exit("Já existe uma conta com esse e-mail.")
+        ).fetchone()
+        if usuario is None:
+            sys.exit("Já existe uma conta com esse e-mail.")
+        auditar(con, "administrador criado pelo terminal", usuario["id"])
     finally:
         con.close()
     print("Administrador criado.")

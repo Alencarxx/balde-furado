@@ -3,7 +3,7 @@ from fastapi.responses import RedirectResponse
 
 from estanque.dados import ErroNosDados, validar
 from estanque.planilhas import gerar_modelo_xlsx, ler_arquivo
-from estanque.relatorio import gerar_relatorio
+from estanque.relatorio import MAX_CORPO_MB, MAX_LINHAS, gerar_relatorio
 from web import analises
 from web.banco import auditar, banco
 from web.paginas import pagina
@@ -35,6 +35,7 @@ def _pagina(request, usuario, con, erro=None):
     return pagina(
         request, "importar/index.html", usuario=usuario, erro=erro, status=422 if erro else 200,
         anteriores=analises.listar(con, usuario["empresa_id"]),
+        max_linhas=f"{MAX_LINHAS:,}".replace(",", "."), max_corpo_mb=MAX_CORPO_MB,
     )
 
 

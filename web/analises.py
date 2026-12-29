@@ -7,9 +7,9 @@ import json
 
 def salvar(con, empresa_id: int, origem: str, relatorio: dict) -> int:
     return con.execute(
-        "INSERT INTO analises (empresa_id, origem, relatorio) VALUES (?, ?, ?)",
+        "INSERT INTO analises (empresa_id, origem, relatorio) VALUES (?, ?, ?) RETURNING id",
         (empresa_id, origem, json.dumps(relatorio, ensure_ascii=False, allow_nan=False)),
-    ).lastrowid
+    ).fetchone()[0]
 
 
 def listar(con, empresa_id: int, limite: int = 50):
@@ -23,8 +23,8 @@ def obter(con, empresa_id: int, analise_id: int | None = None) -> dict | None:
     """A análise pedida, ou a mais recente. None se não existir ou for de outra empresa."""
     linha = con.execute(
         """SELECT id, origem, criada_em, relatorio FROM analises
-           WHERE empresa_id = ? AND (? IS NULL OR id = ?) ORDER BY id DESC LIMIT 1""",
-        (empresa_id, analise_id, analise_id),
+           WHERE empresa_id = ? AND id = COALESCE(?, id) ORDER BY id DESC LIMIT 1""",
+        (empresa_id, analise_id),
     ).fetchone()
     return None if linha is None else {**dict(linha), "relatorio": json.loads(linha["relatorio"])}
 

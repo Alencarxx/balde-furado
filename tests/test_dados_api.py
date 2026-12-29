@@ -95,7 +95,7 @@ def test_limite_zip_antes_de_abrir(monkeypatch):
         ler_arquivo("grande.xlsx", arquivo.getvalue())
 
 
-def test_mesmo_relatorio_por_csv_xlsx_e_api(cliente_http, empresa, con):
+def test_mesmo_relatorio_por_csv_xlsx_e_api(cliente_http, empresa, con, conteudo_banco):
     csrf, chave = empresa
     historico, atuais = gerar_ficticios(500, True), gerar_ficticios(10, False)
     historico.loc[0, "cliente_id"] = "codigo-apenas-no-historico"
@@ -115,7 +115,7 @@ def test_mesmo_relatorio_por_csv_xlsx_e_api(cliente_http, empresa, con):
         registro = analises.obter(con, 1)
         assert r.headers["location"] == f"/painel?analise={registro['id']}"
         assert registro["origem"] == "arquivo" and registro["relatorio"] == esperado
-    dump = "\n".join(con.iterdump())
+    dump = conteudo_banco()
     assert "codigo-apenas-no-historico" not in dump and "confidencial" not in dump
     auditoria = con.execute("SELECT detalhe FROM auditoria").fetchall()
     assert len(auditoria) == 3

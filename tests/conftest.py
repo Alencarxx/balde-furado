@@ -1,5 +1,11 @@
+import os
+from uuid import uuid4
+
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 
 from web.banco import conectar
 from web.seguranca import COOKIE, abrir_sessao, gerar_hash_senha
@@ -9,8 +15,29 @@ _HASH = gerar_hash_senha(SENHA)
 
 
 @pytest.fixture
-def cliente_http(tmp_path, monkeypatch):
+def banco_teste(tmp_path, monkeypatch):
+    """Ignore o banco da aplicação. Cada teste recebe um arquivo ou esquema exclusivo."""
+    for nome in ("DATABASE_URL", "POSTGRES_URL", "VERCEL", "ESTANQUE_HTTPS"):
+        monkeypatch.delenv(nome, raising=False)
     monkeypatch.setenv("ESTANQUE_BANCO", str(tmp_path / "teste.db"))
+    url = os.getenv("ESTANQUE_TESTE_POSTGRES")
+    if not url:
+        yield
+        return
+
+    nome = "teste_" + uuid4().hex
+    esquema = sql.Identifier(nome)
+    with psycopg.connect(url, autocommit=True) as controle:
+        controle.execute(sql.SQL("CREATE SCHEMA {}").format(esquema))
+        try:
+            monkeypatch.setenv("DATABASE_URL", make_conninfo(url, options=f"-c search_path={nome}"))
+            yield
+        finally:
+            controle.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(esquema))
+
+
+@pytest.fixture
+def cliente_http(banco_teste):
     from web.app import app
     with TestClient(app, follow_redirects=False) as http:
         yield http
@@ -24,17 +51,34 @@ def con(cliente_http):
 
 
 @pytest.fixture
+def conteudo_banco(con):
+    """Permite verificar se um dado foi persistido em qualquer tabela do teste."""
+    def ler():
+        if not isinstance(con, psycopg.Connection):
+            return "\n".join(con.iterdump())
+        tabelas = con.execute("SELECT tablename FROM pg_tables WHERE schemaname = current_schema()")
+        linhas = []
+        with con.cursor() as cursor:
+            for (nome,) in tabelas:
+                cursor.execute(sql.SQL("SELECT * FROM {}").format(sql.Identifier(nome)))
+                linhas.extend(str(tuple(linha)) for linha in cursor)
+        return "\n".join(linhas)
+    return ler
+
+
+@pytest.fixture
 def criar_usuario(con):
     """criar_usuario("a@a.com", empresa="Acme") ou criar_usuario("adm@a.com") -> id."""
     def criar(email, empresa=None, trocar_senha=0):
         empresa_id = None
         if empresa:
-            con.execute("INSERT OR IGNORE INTO empresas (nome) VALUES (?)", (empresa,))
+            con.execute("INSERT INTO empresas (nome) VALUES (?) ON CONFLICT (nome) DO NOTHING", (empresa,))
             empresa_id = con.execute("SELECT id FROM empresas WHERE nome = ?", (empresa,)).fetchone()[0]
         return con.execute(
-            "INSERT INTO usuarios (empresa_id, nome, email, senha_hash, papel, trocar_senha) VALUES (?,?,?,?,?,?)",
+            """INSERT INTO usuarios (empresa_id, nome, email, senha_hash, papel, trocar_senha)
+               VALUES (?,?,?,?,?,?) RETURNING id""",
             (empresa_id, "Teste", email, _HASH, "cliente" if empresa else "admin", trocar_senha),
-        ).lastrowid
+        ).fetchone()[0]
     return criar
 
 

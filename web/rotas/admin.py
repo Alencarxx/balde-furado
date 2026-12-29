@@ -3,7 +3,6 @@
 O administrador vê quantas análises cada empresa tem, nunca o conteúdo delas.
 """
 import re
-import sqlite3
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -26,10 +25,9 @@ def email_valido(email: str) -> bool:
 
 def _buscar(con, sql: str, *parametros):
     """A linha pedida, ou 404."""
-    try:
+    linha = None
+    if all(1 <= numero < 2**63 for numero in parametros):
         linha = con.execute(sql, parametros).fetchone()
-    except OverflowError:  # id maior do que o SQLite guarda
-        linha = None
     if linha is None:
         raise HTTPException(404, "Registro não encontrado.")
     return linha
@@ -51,7 +49,7 @@ def _pagina_empresas(request, con, admin, status=200, erro=None):
         """SELECT e.id, e.nome, e.ativa, e.criada_em,
                   (SELECT COUNT(*) FROM usuarios u WHERE u.empresa_id = e.id) AS usuarios,
                   (SELECT COUNT(*) FROM analises a WHERE a.empresa_id = e.id) AS analises
-           FROM empresas e ORDER BY e.nome COLLATE NOCASE"""
+           FROM empresas e ORDER BY lower(e.nome)"""
     ).fetchall()
     return pagina(request, "admin/empresas.html", usuario=admin, status=status,
                   empresas=empresas, erro=erro)
@@ -61,7 +59,7 @@ def _pagina_empresa(request, con, admin, empresa_id: int, status=200, erro=None,
     empresa = _empresa(con, empresa_id)
     usuarios = con.execute(
         """SELECT id, nome, email, ativo, trocar_senha, criado_em FROM usuarios
-           WHERE empresa_id = ? AND papel = 'cliente' ORDER BY nome COLLATE NOCASE""",
+           WHERE empresa_id = ? AND papel = 'cliente' ORDER BY lower(nome)""",
         (empresa_id,),
     ).fetchall()
     chaves = con.execute(
@@ -89,10 +87,12 @@ def criar_empresa(request: Request, nome: str = Form(""), admin=Depends(exigir_a
     if not nome or len(nome) > MAX_NOME:
         return _pagina_empresas(request, con, admin, 400,
                                 f"Informe o nome da empresa, com até {MAX_NOME} caracteres.")
-    try:
-        empresa_id = con.execute("INSERT INTO empresas (nome) VALUES (?)", (nome,)).lastrowid
-    except sqlite3.IntegrityError:
+    empresa = con.execute(
+        "INSERT INTO empresas (nome) VALUES (?) ON CONFLICT (nome) DO NOTHING RETURNING id", (nome,)
+    ).fetchone()
+    if empresa is None:
         return _pagina_empresas(request, con, admin, 409, "Já existe uma empresa com esse nome.")
+    empresa_id = empresa["id"]
     auditar(con, "empresa criada", admin["id"], empresa_id, nome)
     return _voltar(empresa_id)
 
@@ -127,15 +127,15 @@ def criar_usuario(request: Request, empresa_id: int, nome: str = Form(""), email
         return _pagina_empresa(request, con, admin, empresa_id, 400,
                                "Informe o nome e um e-mail válido.")
     senha = gerar_senha_provisoria()
-    try:
-        usuario_id = con.execute(
-            """INSERT INTO usuarios (empresa_id, nome, email, senha_hash, papel, trocar_senha)
-               VALUES (?, ?, ?, ?, 'cliente', 1)""",
-            (empresa_id, nome, email, gerar_hash_senha(senha)),
-        ).lastrowid
-    except sqlite3.IntegrityError:
+    usuario = con.execute(
+        """INSERT INTO usuarios (empresa_id, nome, email, senha_hash, papel, trocar_senha)
+           VALUES (?, ?, ?, ?, 'cliente', 1) ON CONFLICT (email) DO NOTHING RETURNING id""",
+        (empresa_id, nome, email, gerar_hash_senha(senha)),
+    ).fetchone()
+    if usuario is None:
         return _pagina_empresa(request, con, admin, empresa_id, 409,
                                "Já existe um usuário com esse e-mail.")
+    usuario_id = usuario["id"]
     auditar(con, "usuário criado", admin["id"], empresa_id, f"usuário {usuario_id} ({email})")
     return _pagina_empresa(request, con, admin, empresa_id,
                            segredo={"titulo": f"Senha provisória de {email}", "valor": senha})

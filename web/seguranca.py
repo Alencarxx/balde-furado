@@ -74,8 +74,12 @@ def autenticar(con, email: str, senha: str, ip: str):
     if usuario and confere:
         con.execute("DELETE FROM falhas_login WHERE chave = ?", (chave_conta,))
         return usuario
-    con.executemany("INSERT INTO falhas_login VALUES (?, ?)", [(chave_conta, agora), (chave_ip, agora)])
+    con.execute("INSERT INTO falhas_login VALUES (?, ?), (?, ?)", (chave_conta, agora, chave_ip, agora))
     return None
+
+
+def _cookie_seguro() -> bool:
+    return bool(os.getenv("VERCEL")) or os.getenv("ESTANQUE_HTTPS") == "1"
 
 
 def abrir_sessao(con, resposta, usuario_id: int) -> None:
@@ -87,13 +91,13 @@ def abrir_sessao(con, resposta, usuario_id: int) -> None:
     )
     resposta.set_cookie(
         COOKIE, token, max_age=DURACAO_SESSAO, httponly=True, samesite="lax", path="/",
-        secure=os.environ.get("ESTANQUE_HTTPS", "0") == "1",
+        secure=_cookie_seguro(),
     )
 
 
 def fechar_sessao(con, request: Request, resposta) -> None:
     con.execute("DELETE FROM sessoes WHERE token_hash = ?", (_hash_token(request.cookies.get(COOKIE, "")),))
-    resposta.delete_cookie(COOKIE, path="/")
+    resposta.delete_cookie(COOKIE, path="/", secure=_cookie_seguro())
 
 
 def encerrar_sessoes(con, usuario_id: int) -> None:

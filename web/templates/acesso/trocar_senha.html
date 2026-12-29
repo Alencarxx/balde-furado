@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Trocar senha · Estanque{% endblock %}
 {% block conteudo %}
-<section class="cartao">
+<section class="cartao tela-acesso">
   <h1>Trocar senha</h1>
   {% if usuario.trocar_senha %}<p class="aviso">Sua senha é provisória. Escolha uma nova para continuar.</p>{% endif %}
   {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}

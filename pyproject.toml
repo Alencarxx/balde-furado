@@ -1,0 +1,25 @@
+# Este arquivo é usado pela Vercel, que o prefere ao requirements.txt.
+# O Streamlit Community Cloud faz o contrário e continua lendo o requirements.txt.
+# Não crie uv.lock, Pipfile nem environment.yml na raiz: o Streamlit passaria a usá-los.
+[project]
+name = "estanque"
+version = "0.1.0"
+requires-python = "==3.14.*"
+dependencies = [
+    "fastapi==0.170.3",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.37",
+    "openpyxl==3.1.5",
+    "psycopg[binary]==3.3.11",
+    # Mesmas versões do requirements.txt.
+    "numpy==2.6.0",
+    "pandas==3.1.2",
+    "scikit-learn==1.10.0",
+]
+
+[tool.vercel]
+entrypoint = "web.app:app"
+
+# Os arquivos de web/static saem pela própria aplicação, com os mesmos cabeçalhos de segurança.
+[tool.vercel.fastapi.static]
+cdn = false

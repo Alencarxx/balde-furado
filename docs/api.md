@@ -1,6 +1,6 @@
 # API do Estanque
 
-Use `http://localhost:8000/api/v1` na instalação local. O [esquema OpenAPI](http://localhost:8000/api/openapi.json) contém os campos, os limites e exemplos de valores.
+Use `http://localhost:8000/api/v1` na instalação local e `https://SEU-PROJETO.vercel.app/api/v1` no [site publicado](vercel.md). O [esquema OpenAPI](http://localhost:8000/api/openapi.json) contém os campos, os limites e exemplos de valores.
 
 ## Autenticação
 
@@ -10,9 +10,17 @@ A chave dá acesso às análises da empresa, inclusive às criadas na página de
 
 ## Criar com curl
 
-Envie um objeto JSON com duas listas, `historico` e `atuais`, com 1 a 50.000 clientes cada. O limite total por requisição é 20 MB. O [dicionário de dados](dados.md) descreve a foto de cada cliente e os campos obrigatórios.
+Envie um objeto JSON com duas listas, `historico` e `atuais`, cada uma com pelo menos 1 cliente. O [dicionário de dados](dados.md) descreve a foto de cada cliente e os campos obrigatórios.
 
-Use texto para `cliente_id`, números JSON para as medidas e `null` quando faltar a nota de `nps`. A API recusa campos extras, números entre aspas, `NaN` e infinitos. Se informar `data_foto`, preencha a data de todos os clientes do histórico.
+| Limite | Instalação local | Na Vercel |
+| --- | --- | --- |
+| Clientes em cada lista | 50.000 | 10.000 |
+| Tamanho de cada pedido | 20 MB | 4 MB |
+| Caracteres em `cliente_id` | 64 | 64 |
+
+Os dois primeiros limites valem ao mesmo tempo. Na Vercel, o de tamanho costuma chegar antes: um cliente ocupa de 270 a 340 bytes de JSON compacto, conforme o tamanho do código, então cabem de 12 a 15 mil clientes somando as duas listas.
+
+Use texto de até 64 caracteres para `cliente_id`, números JSON para as medidas e `null` quando faltar a nota de `nps`. A API recusa campos extras, números entre aspas, `NaN` e infinitos. Se informar `data_foto`, preencha a data de todos os clientes do histórico.
 
 O exemplo abaixo pode ser executado em Bash. Ele cria uma análise pequena para testar a integração.
 
@@ -118,5 +126,5 @@ O campo `detail` contém a mensagem. Por exemplo, uma análise inexistente devol
 | 401 | Confira o cabeçalho Bearer, a validade da chave e se a empresa está ativa. |
 | 404 | Confira o identificador. Uma análise de outra empresa também retorna 404. |
 | 411 | Informe `Content-Length` no envio. Os exemplos calculam o tamanho automaticamente. |
-| 413 | Reduza o corpo para até 20 MB. |
-| 422 | Corrija o campo ou a lista indicada na mensagem. Em `atuais.0.nps`, o índice 0 indica o primeiro cliente atual. |
+| 413 | Reduza o corpo para até 20 MB (4 MB na Vercel). Muito acima disso, a própria Vercel recusa o envio antes de ele chegar ao Estanque, com outra mensagem. |
+| 422 | Corrija o campo ou a lista indicada na mensagem. Em `atuais.0.nps`, o índice 0 indica o primeiro cliente atual. Um código longo demais devolve `atuais.0.cliente_id — use até 64 caracteres.` |

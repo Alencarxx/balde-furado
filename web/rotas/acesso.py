@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
+from estanque.relatorio import NA_VERCEL
 from web.banco import auditar, banco
 from web.paginas import pagina
 from web.seguranca import (abrir_sessao, autenticar, encerrar_sessoes, fechar_sessao,
@@ -19,6 +20,20 @@ def _mesma_origem(request: Request) -> None:
         raise HTTPException(403, "Pedido recusado: ele veio de outro site.")
 
 
+def _ip(request: Request) -> str:
+    """Endereço do visitante, usado para limitar as tentativas de senha.
+
+    Na Vercel a conexão chega pelo proxy dela, que sobrescreve o X-Forwarded-For
+    com o endereço do visitante. Fora de lá qualquer um pode forjar o cabeçalho,
+    então ele é ignorado.
+    """
+    if NA_VERCEL:
+        encaminhado = request.headers.get("x-forwarded-for", "").rsplit(",", 1)[-1].strip()
+        if encaminhado:
+            return encaminhado
+    return request.client.host if request.client else ""
+
+
 @rotas.get("/entrar")
 def formulario_entrar(request: Request):
     return pagina(request, "acesso/entrar.html")
@@ -27,7 +42,7 @@ def formulario_entrar(request: Request):
 # `def`, e não `async def`: o hash da senha é lento e não pode travar o servidor.
 @rotas.post("/entrar", dependencies=[Depends(_mesma_origem)])
 def entrar(request: Request, email: str = Form(""), senha: str = Form(""), con=Depends(banco)):
-    usuario = autenticar(con, email, senha, request.client.host)
+    usuario = autenticar(con, email, senha, _ip(request))
     if usuario is None:
         return pagina(request, "acesso/entrar.html", status=401, erro=FALHA_LOGIN, email=email)
     resposta = RedirectResponse("/", 303)
@@ -54,7 +69,7 @@ def trocar_senha(request: Request, senha_atual: str = Form(""), nova_senha: str 
         return pagina(request, "acesso/trocar_senha.html", usuario=usuario, status=400, erro=mensagem)
 
     # `autenticar` também limita as tentativas de adivinhar a senha atual.
-    if autenticar(con, usuario["email"], senha_atual, request.client.host) is None:
+    if autenticar(con, usuario["email"], senha_atual, _ip(request)) is None:
         return recusar("Senha atual incorreta, ou muitas tentativas. Aguarde alguns minutos.")
     if nova_senha != confirmacao:
         return recusar("A confirmação não é igual à nova senha.")

@@ -7,12 +7,13 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from estanque.relatorio import MAX_CORPO_MB, NA_VERCEL
 from web.banco import criar_esquema
 from web.paginas import PASTA, pagina
 from web.rotas import acesso, admin, api, importar, painel
 from web.seguranca import PrecisaEntrar, PrecisaTrocarSenha, usuario_atual
 
-MAX_CORPO = 20 * 1024 * 1024
+MAX_CORPO = MAX_CORPO_MB * 1024 * 1024
 CABECALHOS = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
                                "form-action 'self'; object-src 'none'",
@@ -41,11 +42,13 @@ async def protecoes(request: Request, seguir):
     if request.method in {"POST", "PUT", "PATCH"} and tamanho is None:
         resposta = JSONResponse({"detail": "Informe o tamanho do conteúdo."}, 411)
     elif tamanho and (not tamanho.isdigit() or int(tamanho) > MAX_CORPO):
-        resposta = JSONResponse({"detail": "O limite é de 20 MB por envio."}, 413)
+        resposta = JSONResponse({"detail": f"O limite é de {MAX_CORPO_MB} MB por envio."}, 413)
     else:
         resposta = await seguir(request)
     for nome, valor in CABECALHOS.items():
         resposta.headers.setdefault(nome, valor)
+    if NA_VERCEL:  # lá o endereço é sempre HTTPS
+        resposta.headers.setdefault("Strict-Transport-Security", "max-age=63072000")
     return resposta
 
 

@@ -27,10 +27,15 @@ Em servidor: HTTPS com `ESTANQUE_HTTPS=1`, proxy que preserve o `Host` e repasse
 
 No Streamlit Community Cloud, o arquivo principal é `app.py`. Lá só aparecem dados fictícios: o envio de arquivos existe apenas quando o app é aberto por `demo-streamlit.bat`, que atende somente este computador. O app não tem login; não libere arquivos em um servidor.
 
+## Publicar a versão web na Vercel
+
+Siga o [passo a passo](docs/vercel.md), que usa um banco Postgres. O plano gratuito (Hobby) é só para uso pessoal ou não comercial.
+
 ## Documentos
 
 - [Dados que o cliente envia](docs/dados.md)
 - [API](docs/api.md)
+- [Publicar na Vercel](docs/vercel.md)
 - [Plano revisado](docs/plano.md)
 - [Casos reais publicados](docs/casos.md)
 - [Roteiro do piloto](docs/piloto.md)

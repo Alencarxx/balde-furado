@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from estanque.relatorio import NA_VERCEL
-from web import correio
+from web import correio, sms
 from web.banco import auditar, banco
 from web.paginas import pagina
 from web.seguranca import (abrir_sessao, autenticar, criar_recuperacao, fechar_sessao,
@@ -35,7 +35,8 @@ Se não foi você, ignore este e-mail: a sua senha continua a mesma.
 
 # O código do link vem depois do "#", que o navegador nunca envia ao servidor: não vai
 # para o log de acesso nem para o Referer. Este trecho o copia para o formulário e o
-# apaga da barra de endereço. O CSP libera somente ele, pelo hash.
+# apaga da barra de endereço. O CSP libera este trecho pelo hash e os arquivos do próprio
+# site, como o do botão de mostrar a senha; nenhum outro script.
 LER_CODIGO = """
 var codigo = location.hash.slice(1);
 if (codigo) {
@@ -45,15 +46,15 @@ if (codigo) {
 """
 _HASH_LER_CODIGO = base64.b64encode(hashlib.sha256(LER_CODIGO.encode()).digest()).decode()
 CSP_REDEFINIR = ("default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; "
-                 f"object-src 'none'; script-src 'sha256-{_HASH_LER_CODIGO}'")
+                 f"object-src 'none'; script-src 'sha256-{_HASH_LER_CODIGO}' 'self'")
 
 _log = logging.getLogger(__name__)
 
 rotas = APIRouter(include_in_schema=False)
 
 
-def _mesma_origem(request: Request) -> None:
-    """O login não tem CSRF de sessão: recusa formulário enviado por outro site."""
+def mesma_origem(request: Request) -> None:
+    """Sem sessão não há CSRF: recusa formulário enviado por outro site."""
     origem = request.headers.get("origin")
     if origem is not None and origem.partition("://")[2] != request.headers.get("host"):
         raise HTTPException(403, "Pedido recusado: ele veio de outro site.")
@@ -79,7 +80,7 @@ def formulario_entrar(request: Request, redefinida: str = ""):
 
 
 # `def`, e não `async def`: o hash da senha é lento e não pode travar o servidor.
-@rotas.post("/entrar", dependencies=[Depends(_mesma_origem)])
+@rotas.post("/entrar", dependencies=[Depends(mesma_origem)])
 def entrar(request: Request, email: str = Form(""), senha: str = Form(""), con=Depends(banco)):
     usuario = autenticar(con, email, senha, _ip(request))
     if usuario is None:
@@ -91,7 +92,14 @@ def entrar(request: Request, email: str = Form(""), senha: str = Form(""), con=D
 
 def _tela_esqueci(request: Request, enviado: bool = False):
     return pagina(request, "acesso/esqueci_senha.html", configurado=correio.configuracao() is not None,
-                  enviado=enviado)
+                  enviado=enviado, sms=sms.configuracao() is not None)
+
+
+def enviar_link(dados: dict, para: str, token: str, mensagem: str = MENSAGEM) -> None:
+    """`dados` vem de correio.configuracao(). Qualquer falha vira exceção."""
+    # Sempre ESTANQUE_URL: o cabeçalho Host é escolhido por quem faz o pedido.
+    link = f"{dados['url']}/redefinir-senha#{token}"
+    correio.enviar(dados, para, ASSUNTO, mensagem.format(link=link))
 
 
 def _enviar_link(con, dados: dict, email: str) -> None:
@@ -99,13 +107,10 @@ def _enviar_link(con, dados: dict, email: str) -> None:
     if criado is None:
         return
     usuario, token = criado
-    # Sempre ESTANQUE_URL: o cabeçalho Host é escolhido por quem faz o pedido.
-    link = f"{dados['url']}/redefinir-senha#{token}"
     try:
-        correio.enviar(dados, usuario["email"], ASSUNTO, MENSAGEM.format(link=link))
+        enviar_link(dados, usuario["email"], token)
     except Exception as erro:  # um erro 500 só apareceria para contas que existem
-        # Só o tipo e o código: o texto do erro pode trazer o e-mail ou dados do servidor.
-        motivo = f"{type(erro).__name__} {getattr(erro, 'smtp_code', '')}".strip()
+        motivo = correio.motivo(erro)
         _log.error("Falha ao enviar o e-mail de recuperação de senha: %s", motivo)
         auditar(con, "falha no e-mail de recuperação", usuario["id"], usuario["empresa_id"], motivo)
     else:
@@ -119,7 +124,7 @@ def formulario_esqueci_senha(request: Request):
 
 # `def`: o envio bloqueia e roda no pool de threads. Ele acontece antes da resposta, porque
 # na Vercel a função pode ser congelada ou encerrada logo depois de responder.
-@rotas.post("/esqueci-senha", dependencies=[Depends(_mesma_origem)])
+@rotas.post("/esqueci-senha", dependencies=[Depends(mesma_origem)])
 def esqueci_senha(request: Request, email: str = Form(""), con=Depends(banco)):
     inicio = time.monotonic()
     dados = correio.configuracao()
@@ -145,7 +150,7 @@ def formulario_redefinir_senha(request: Request):
     return _tela_redefinir(request)
 
 
-@rotas.post("/redefinir-senha", dependencies=[Depends(_mesma_origem)])
+@rotas.post("/redefinir-senha", dependencies=[Depends(mesma_origem)])
 def salvar_senha_nova(request: Request, token: str = Form(""), nova_senha: str = Form(""),
                       confirmacao: str = Form(""), con=Depends(banco)):
     usuario = usuario_da_recuperacao(con, token)

@@ -59,6 +59,64 @@
   </form>
 </section>
 
+{% if recuperacao %}
+<section class="cartao" id="codigos" aria-labelledby="titulo-codigos">
+  <h2 id="titulo-codigos">Códigos de recuperação</h2>
+  {{ falha("codigos") }}
+  <p class="texto-suave">Servem para criar uma senha nova se você esquecer a sua, mesmo sem e-mail e sem SMS. Cada um funciona uma vez.</p>
+  {% if codigos %}
+  <div class="aviso aviso-ok" role="status">
+    <p><strong>Anote ou imprima agora. Eles não serão mostrados de novo.</strong> Os códigos anteriores deixaram de valer.</p>
+    <ol class="codigos">{% for c in codigos %}<li><code>{{ c }}</code></li>{% endfor %}</ol>
+    <p>Guarde em um lugar seguro, fora deste computador, como um gerenciador de senhas ou um papel trancado.</p>
+  </div>
+  {% else %}
+  <p>{% if recuperacao.codigos %}Você tem {{ recuperacao.codigos }} {{ "código sem uso" if recuperacao.codigos == 1 else "códigos sem uso" }}. Gerar outros invalida estes.{% else %}<strong>Você ainda não tem códigos.</strong>{% endif %}</p>
+  {% endif %}
+  <form class="estreito" method="post" action="/configuracoes/codigos#codigos">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Senha atual
+      <input type="password" name="senha_atual" maxlength="200" autocomplete="current-password" required></label>
+    <button class="botao">{{ "Gerar códigos novos" if recuperacao.codigos else "Gerar códigos" }}</button>
+  </form>
+</section>
+
+{% if recuperacao.sms %}
+<section class="cartao" id="celular" aria-labelledby="titulo-celular">
+  <h2 id="titulo-celular">Celular para recuperar a senha</h2>
+  {{ falha("celular") }}
+  <p class="texto-suave">Um código por SMS permite criar uma senha nova. É menos seguro que os códigos de recuperação e o e-mail: quem conseguir um chip com o seu número recebe o SMS.</p>
+  {% if recuperacao.celular %}<p>Celular confirmado: <strong>{{ recuperacao.celular }}</strong></p>{% endif %}
+  {% if recuperacao.pendente %}
+  <form class="estreito" method="post" action="/configuracoes/celular/confirmar#celular">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Código enviado para {{ recuperacao.pendente }}
+      <input name="codigo" inputmode="numeric" maxlength="12" autocomplete="one-time-code" required></label>
+    <button class="botao">Confirmar celular</button>
+  </form>
+  <h3>Não chegou ou o número está errado?</h3>
+  {% endif %}
+  <form class="estreito" method="post" action="/configuracoes/celular#celular">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">{{ "Trocar de celular" if recuperacao.celular else "Celular com DDD" }}
+      <input type="tel" name="numero" value="{{ digitado.numero or '' }}" maxlength="40" placeholder="+55 11 91234-5678" autocomplete="tel" required></label>
+    <label class="campo">Senha atual
+      <input type="password" name="senha_atual" maxlength="200" autocomplete="current-password" required></label>
+    <button class="botao">Enviar código por SMS</button>
+  </form>
+  {% if recuperacao.celular %}
+  <h3>Remover o celular</h3>
+  <form class="estreito" method="post" action="/configuracoes/celular/remover#celular">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Senha atual
+      <input type="password" name="senha_atual" maxlength="200" autocomplete="current-password" required></label>
+    <button class="botao-secundario">Remover celular</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+
 <section class="cartao" id="aparencia" aria-labelledby="titulo-aparencia">
   <h2 id="titulo-aparencia">Aparência</h2>
   {{ falha("tema") }}

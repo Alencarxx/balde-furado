@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Código por SMS · Estanque{% endblock %}
+{% block conteudo %}
+<section class="cartao tela-acesso">
+  <h1>Receber um código por SMS</h1>
+  {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+  {% if not enviado %}
+  <p>Só para o administrador. O código vai para o celular cadastrado em Configurações.</p>
+  <form method="post" action="/recuperar/sms">
+    <label class="campo">E-mail
+      <input type="email" name="email" maxlength="254" autocomplete="username" required autofocus></label>
+    <button class="botao">Enviar código</button>
+  </form>
+  {% else %}
+  {% if not erro %}<p class="aviso aviso-ok" role="status">Se houver uma conta de administrador com celular cadastrado para esse e-mail, enviamos um código de 6 números. Ele vale por 10 minutos.</p>{% endif %}
+  <form method="post" action="/recuperar/sms/senha">
+    <input type="hidden" name="email" value="{{ email }}">
+    <label class="campo">Código recebido
+      <input name="codigo" inputmode="numeric" maxlength="12" autocomplete="one-time-code" required autofocus></label>
+    <label class="campo">Nova senha (12 caracteres ou mais)
+      <input type="password" name="nova_senha" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+    <label class="campo">Repita a nova senha
+      <input type="password" name="confirmacao" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+    <button class="botao">Salvar nova senha</button>
+  </form>
+  <p>Não chegou? Espere alguns minutos e <a href="/recuperar/sms">peça outro código</a>. Há um limite de pedidos por hora.</p>
+  {% endif %}
+  <p><a href="/recuperar/codigo">Usar um código de recuperação</a></p>
+  <p><a href="/entrar">Voltar para a tela de entrar</a></p>
+</section>
+{% endblock %}

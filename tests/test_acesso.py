@@ -102,7 +102,7 @@ def test_post_sem_csrf(cliente_http, con, criar_usuario, entrar_como):
     entrar_como(criar_usuario("adm@a.com"))
     urls = [rota.path.format(empresa_id=1, usuario_id=cliente, chave_id=1)
             for rota in admin.rotas.routes if "POST" in rota.methods]
-    assert len(urls) == 10
+    assert len(urls) == 12
     for url in [*urls, "/sair", "/trocar-senha"]:
         for dados in [{}, {"csrf": "errado"}]:
             assert cliente_http.post(url, data={"nome": "x", "confirmo": "sim", **dados}).status_code == 403
@@ -293,7 +293,7 @@ def test_paginas_fora_do_openapi(cliente_http):
 
 def test_criar_admin_pelo_terminal(cliente_http, con, monkeypatch):
     def rodar(email, senha, repetida):
-        respostas = iter(["Chefe", email])
+        respostas = iter(["Chefe", email, "n"])  # "n": não trocar a senha de quem já existe
         senhas = iter([senha, repetida])
         monkeypatch.setattr("builtins.input", lambda _: next(respostas))
         monkeypatch.setattr(criar_admin, "getpass", lambda _: next(senhas))
@@ -304,7 +304,7 @@ def test_criar_admin_pelo_terminal(cliente_http, con, monkeypatch):
     with pytest.raises(SystemExit, match="12 a 200"):
         rodar("chefe@a.com", "curta", "curta")
     rodar(" Chefe@A.com ", SENHA, SENHA)
-    with pytest.raises(SystemExit, match="Já existe"):
+    with pytest.raises(SystemExit, match="Nada foi alterado"):
         rodar("chefe@a.com", SENHA, SENHA)
 
     linhas = con.execute("SELECT email, papel, empresa_id, trocar_senha FROM usuarios").fetchall()

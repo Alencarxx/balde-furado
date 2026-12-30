@@ -4,8 +4,15 @@
 <section class="cartao tela-acesso">
   <h1>Esqueci minha senha</h1>
   {% if not configurado %}
-  <p class="aviso">O envio de e-mail não está configurado neste site. Peça uma senha nova ao administrador.</p>
-  {% elif enviado %}
+  <p class="aviso">Este site ainda não envia e-mail, por isso não dá para mandar um link.</p>
+  <h2>Se você é cliente</h2>
+  <p>Peça uma senha nova ao administrador do sistema.</p>
+  <h2>Se você é o administrador</h2>
+  <p><a class="botao" href="/recuperar/codigo">Usar um código de recuperação</a></p>
+  {% if sms %}<p><a class="botao-secundario" href="/recuperar/sms">Receber um código por SMS</a></p>{% endif %}
+  <p class="texto-suave">Sem código guardado? Quem instalou o sistema pode definir uma senha nova pelo terminal.</p>
+  {% else %}
+  {% if enviado %}
   <p class="aviso aviso-ok" role="status">Se existir uma conta ativa com esse e-mail, enviamos um link para criar uma senha nova. Ele vale por 30 minutos.</p>
   <p>Não chegou? Olhe a caixa de spam, espere 15 minutos antes de pedir de novo ou fale com o administrador.</p>
   {% else %}
@@ -15,6 +22,9 @@
       <input type="email" name="email" maxlength="254" autocomplete="username" required autofocus></label>
     <button class="botao">Enviar link</button>
   </form>
+  {% endif %}
+  <p class="texto-suave">É o administrador e o e-mail não chega?
+    <a href="/recuperar/codigo">Use um código de recuperação</a>{% if sms %} ou <a href="/recuperar/sms">receba um código por SMS</a>{% endif %}.</p>
   {% endif %}
   <p><a href="/entrar">Voltar para a tela de entrar</a></p>
 </section>

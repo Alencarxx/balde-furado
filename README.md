@@ -36,6 +36,7 @@ Siga o [passo a passo](docs/vercel.md), que usa um banco Postgres. O plano gratu
 - [Dados que o cliente envia](docs/dados.md)
 - [API](docs/api.md)
 - [Publicar na Vercel](docs/vercel.md)
+- [Recuperar o acesso](docs/recuperar-acesso.md)
 - [Plano revisado](docs/plano.md)
 - [Casos reais publicados](docs/casos.md)
 - [Roteiro do piloto](docs/piloto.md)
@@ -51,7 +52,7 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 - **Página do cliente:** responsável, prazo e linha do tempo dos contatos. Abra pelo código, em qualquer lista.
 - **Relatório para a diretoria:** botão no painel, para imprimir ou salvar em PDF.
 - **Resultados:** 60 dias depois, envie quem cancelou para conferir o acerto e ver a evolução.
-- **Esqueci minha senha:** precisa de e-mail configurado; veja [docs/email-e-dominio.md](docs/email-e-dominio.md).
+- **Esqueci minha senha:** link por e-mail para todos; códigos de recuperação e SMS (opcional) para o administrador. Veja [docs/recuperar-acesso.md](docs/recuperar-acesso.md).
 
 ## Conta, rotina e outras entradas
 

@@ -21,7 +21,7 @@ Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 |---|---|---|
 | M1 | Nova logo, ícone e cores | Aparece no login, no menu, na aba do navegador, no relatório e na demonstração |
 
-## Em construção: conta, menu e novas entradas
+## Conta, menu e novas entradas (Pronto, falta validar com cliente)
 
 | # | Item | O usuário ganha |
 |---|---|---|

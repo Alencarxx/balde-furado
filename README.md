@@ -51,3 +51,12 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 - **Relatório para a diretoria:** botão no painel, para imprimir ou salvar em PDF.
 - **Resultados:** 60 dias depois, envie quem cancelou para conferir o acerto e ver a evolução.
 - **Esqueci minha senha:** precisa de e-mail configurado; veja [docs/email-e-dominio.md](docs/email-e-dominio.md).
+
+## Conta, rotina e outras entradas
+
+- **Esta semana:** quem vale a pena contatar agora, pela receita em risco.
+- **Atualizar clientes:** envie só os clientes atuais, usando o modelo da última análise. Depois de 90 dias, reenvie o histórico.
+- **Simular cliente:** preencha um formulário e veja o risco estimado. Nada é salvo.
+- **Colar células:** dá para colar do Excel ou do Google Planilhas na tela de importar.
+- **Configurações:** nome, e-mail, senha, tema e sessões. O menu pode ser recolhido.
+

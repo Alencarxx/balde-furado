@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}{{ alvo.nome }} · Estanque{% endblock %}
+{% block conteudo %}
+{% set base = "/admin/empresas/" ~ empresa.id ~ "/usuarios/" ~ alvo.id %}
+<div class="coluna">
+<div class="cabecalho">
+  <div>
+    <h1>{{ alvo.nome }} <span class="etiqueta">{{ "Ativo" if alvo.ativo else "Desativado" }}</span></h1>
+    <p class="texto-suave">{{ empresa.nome }} · conta criada em {{ alvo.criado_em }} (UTC){% if alvo.trocar_senha %} · senha provisória{% endif %}</p>
+  </div>
+  <a class="botao-secundario" href="/admin/empresas/{{ empresa.id }}">Voltar à empresa</a>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+{% if segredo %}
+<div class="aviso aviso-ok" role="status">
+  <p>{{ segredo.titulo }}: <code id="segredo">{{ segredo.valor }}</code></p>
+  <p>Copie agora. Ela não será mostrada de novo.</p>
+</div>
+{% endif %}
+
+<section class="cartao">
+  <h2>Dados do usuário</h2>
+  <form class="estreito" method="post" action="{{ base }}/dados">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nome <input name="nome" value="{{ alvo.nome }}" maxlength="120" autocomplete="off" required></label>
+    <label class="campo">E-mail <input type="email" name="email" value="{{ alvo.email }}" maxlength="254" autocomplete="off" required></label>
+    <label class="campo">Tema
+      <select name="tema">
+        {% for valor, rotulo in temas.items() %}<option value="{{ valor }}"{% if alvo.tema == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </label>
+    <p class="texto-suave">Trocar o e-mail encerra as sessões e cancela os links de senha do usuário.</p>
+    <button class="botao">Salvar dados</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Senha</h2>
+  <p class="texto-suave">Cria uma senha provisória, que o usuário precisa trocar ao entrar. A senha atual não pode ser vista.</p>
+  <form method="post" action="{{ base }}/senha">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <p><label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label></p>
+    <button class="botao-perigo">Redefinir senha</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Sessões</h2>
+  <p>{% if sessoes %}{{ inteiro(sessoes) }} {{ "sessão aberta" if sessoes == 1 else "sessões abertas" }}.{% else %}Nenhuma sessão aberta.{% endif %}</p>
+  <form method="post" action="{{ base }}/sessoes">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <button class="botao-secundario">Encerrar sessões</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Acesso</h2>
+  <form method="post" action="{{ base }}/situacao">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    {% if alvo.ativo %}
+    <p class="texto-suave">Desativar encerra as sessões e impede o usuário de entrar.</p>
+    <input type="hidden" name="ativo" value="0">
+    <p><label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label></p>
+    <button class="botao-perigo">Desativar usuário</button>
+    {% else %}
+    <input type="hidden" name="ativo" value="1">
+    <button class="botao">Ativar usuário</button>
+    {% endif %}
+  </form>
+</section>
+</div>
+{% endblock %}

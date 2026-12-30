@@ -3,17 +3,27 @@
 O administrador vê quantas análises cada empresa tem, nunca o conteúdo delas.
 """
 import re
+import sqlite3
 
+import psycopg
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from web.banco import auditar, banco
 from web.paginas import pagina
-from web.seguranca import (criar_chave_api, encerrar_sessoes, exigir_admin, gerar_hash_senha,
-                           gerar_senha_provisoria, verificar_csrf)
+from web.seguranca import (TEMAS, contar_sessoes, criar_chave_api, encerrar_sessoes, exigir_admin,
+                           gerar_hash_senha, gerar_senha_provisoria, salvar_tema, trocar_email,
+                           verificar_csrf)
 
 MAX_NOME = 120
 SEM_CONFIRMACAO = "Marque a caixa “Confirmo” para continuar."
+EMAIL_INVALIDO = "O e-mail precisa ter @ e não pode ter espaços, como em nome@empresa.com.br."
+AVISOS_EMPRESA = {"nome": "Nome da empresa atualizado."}
+AVISOS_USUARIO = {
+    "dados": "Dados salvos.",
+    "email": "Dados salvos. Como o e-mail mudou, as sessões e os links de senha do usuário foram cancelados.",
+    "sessoes": "Sessões encerradas e links de senha cancelados.",
+}
 
 rotas = APIRouter(prefix="/admin", include_in_schema=False, dependencies=[Depends(exigir_admin)])
 CSRF = [Depends(verificar_csrf)]
@@ -40,7 +50,10 @@ def _empresa(con, empresa_id: int):
 def _usuario_cliente(con, empresa_id: int, usuario_id: int):
     """Só usuários da própria empresa: contas admin não têm empresa e ficam de fora."""
     return _buscar(
-        con, "SELECT id, email FROM usuarios WHERE id = ? AND empresa_id = ? AND papel = 'cliente'",
+        con, """SELECT u.id, u.nome, u.email, u.ativo, u.trocar_senha, u.criado_em,
+                       COALESCE(p.tema, 'sistema') AS tema
+                FROM usuarios u LEFT JOIN preferencias p ON p.usuario_id = u.id
+                WHERE u.id = ? AND u.empresa_id = ? AND u.papel = 'cliente'""",
         usuario_id, empresa_id)
 
 
@@ -55,7 +68,7 @@ def _pagina_empresas(request, con, admin, status=200, erro=None):
                   empresas=empresas, erro=erro)
 
 
-def _pagina_empresa(request, con, admin, empresa_id: int, status=200, erro=None, segredo=None):
+def _pagina_empresa(request, con, admin, empresa_id: int, status=200, erro=None, segredo=None, ok=""):
     empresa = _empresa(con, empresa_id)
     usuarios = con.execute(
         """SELECT id, nome, email, ativo, trocar_senha, criado_em FROM usuarios
@@ -68,11 +81,26 @@ def _pagina_empresa(request, con, admin, empresa_id: int, status=200, erro=None,
         (empresa_id,),
     ).fetchall()
     return pagina(request, "admin/empresa.html", usuario=admin, status=status, empresa=empresa,
-                  usuarios=usuarios, chaves=chaves, erro=erro, segredo=segredo)
+                  usuarios=usuarios, chaves=chaves, erro=erro, segredo=segredo,
+                  aviso=AVISOS_EMPRESA.get(ok))
 
 
-def _voltar(empresa_id: int):
-    return RedirectResponse(f"/admin/empresas/{empresa_id}", 303)
+def _pagina_usuario(request, con, admin, empresa_id: int, usuario_id: int, status=200, erro=None,
+                    segredo=None, ok=""):
+    empresa = _empresa(con, empresa_id)
+    alvo = _usuario_cliente(con, empresa_id, usuario_id)
+    return pagina(request, "admin/usuario.html", usuario=admin, status=status, empresa=empresa,
+                  alvo=alvo, temas=TEMAS, sessoes=contar_sessoes(con, usuario_id), erro=erro,
+                  segredo=segredo, aviso=AVISOS_USUARIO.get(ok))
+
+
+def _voltar(empresa_id: int, ok: str = ""):
+    return RedirectResponse(f"/admin/empresas/{empresa_id}" + (f"?ok={ok}" if ok else ""), 303)
+
+
+def _voltar_ao_usuario(empresa_id: int, usuario_id: int, ok: str = ""):
+    return RedirectResponse(f"/admin/empresas/{empresa_id}/usuarios/{usuario_id}"
+                            + (f"?ok={ok}" if ok else ""), 303)
 
 
 @rotas.get("")
@@ -98,8 +126,27 @@ def criar_empresa(request: Request, nome: str = Form(""), admin=Depends(exigir_a
 
 
 @rotas.get("/empresas/{empresa_id}")
-def empresa(request: Request, empresa_id: int, admin=Depends(exigir_admin), con=Depends(banco)):
-    return _pagina_empresa(request, con, admin, empresa_id)
+def empresa(request: Request, empresa_id: int, ok: str = "", admin=Depends(exigir_admin),
+            con=Depends(banco)):
+    return _pagina_empresa(request, con, admin, empresa_id, ok=ok)
+
+
+@rotas.post("/empresas/{empresa_id}/nome", dependencies=CSRF)
+def renomear_empresa(request: Request, empresa_id: int, nome: str = Form(""),
+                     admin=Depends(exigir_admin), con=Depends(banco)):
+    antes = _empresa(con, empresa_id)["nome"]
+    nome = nome.strip()
+    if not nome or len(nome) > MAX_NOME:
+        return _pagina_empresa(request, con, admin, empresa_id, 400,
+                               f"Informe o nome da empresa, com até {MAX_NOME} caracteres.")
+    if nome != antes:
+        try:
+            con.execute("UPDATE empresas SET nome = ? WHERE id = ?", (nome, empresa_id))
+        except (sqlite3.IntegrityError, psycopg.IntegrityError):
+            return _pagina_empresa(request, con, admin, empresa_id, 409,
+                                   "Já existe uma empresa com esse nome.")
+        auditar(con, "empresa renomeada", admin["id"], empresa_id, f"{antes} -> {nome}")
+    return _voltar(empresa_id, "nome")
 
 
 @rotas.post("/empresas/{empresa_id}/situacao", dependencies=CSRF)
@@ -129,7 +176,7 @@ def criar_usuario(request: Request, empresa_id: int, nome: str = Form(""), email
     elif len(nome) > MAX_NOME:
         erro = f"O nome do usuário deve ter até {MAX_NOME} caracteres."
     elif not email_valido(email):
-        erro = "O e-mail precisa ter @ e não pode ter espaços, como em nome@empresa.com.br."
+        erro = EMAIL_INVALIDO
     if erro:
         return _pagina_empresa(request, con, admin, empresa_id, 400, erro)
     senha = gerar_senha_provisoria()
@@ -148,18 +195,69 @@ def criar_usuario(request: Request, empresa_id: int, nome: str = Form(""), email
                            segredo={"titulo": f"Senha provisória de {email}", "valor": senha})
 
 
+@rotas.get("/empresas/{empresa_id}/usuarios/{usuario_id}")
+def usuario_da_empresa(request: Request, empresa_id: int, usuario_id: int, ok: str = "",
+                       admin=Depends(exigir_admin), con=Depends(banco)):
+    return _pagina_usuario(request, con, admin, empresa_id, usuario_id, ok=ok)
+
+
+@rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/dados", dependencies=CSRF)
+def atualizar_usuario(request: Request, empresa_id: int, usuario_id: int, nome: str = Form(""),
+                      email: str = Form(""), tema: str = Form(""), admin=Depends(exigir_admin),
+                      con=Depends(banco)):
+    alvo = _usuario_cliente(con, empresa_id, usuario_id)
+    nome, email = nome.strip(), email.strip().lower()
+
+    def recusar(mensagem, status=400):
+        return _pagina_usuario(request, con, admin, empresa_id, usuario_id, status, mensagem)
+
+    if not nome or len(nome) > MAX_NOME:
+        return recusar(f"Informe o nome do usuário, com até {MAX_NOME} caracteres.")
+    if tema not in TEMAS:
+        return recusar("Escolha uma aparência da lista.")
+    mudou_email = email != alvo["email"]
+    # O e-mail vai primeiro: se já for de outra conta, nada muda.
+    if mudou_email:
+        if not email_valido(email):
+            return recusar(EMAIL_INVALIDO)
+        if not trocar_email(con, usuario_id, email):
+            return recusar("Já existe um usuário com esse e-mail, talvez em outra empresa.", 409)
+        encerrar_sessoes(con, usuario_id)
+        auditar(con, "e-mail do usuário alterado", admin["id"], empresa_id,
+                f"usuário {usuario_id}: {alvo['email']} -> {email}")
+    if nome != alvo["nome"]:
+        con.execute("UPDATE usuarios SET nome = ? WHERE id = ?", (nome, usuario_id))
+        auditar(con, "nome do usuário alterado", admin["id"], empresa_id,
+                f"usuário {usuario_id}: {alvo['nome']} -> {nome}")
+    if tema != alvo["tema"]:
+        salvar_tema(con, usuario_id, tema)
+        auditar(con, "tema do usuário alterado", admin["id"], empresa_id,
+                f"usuário {usuario_id}: {alvo['tema']} -> {tema}")
+    return _voltar_ao_usuario(empresa_id, usuario_id, "email" if mudou_email else "dados")
+
+
+@rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/sessoes", dependencies=CSRF)
+def encerrar_sessoes_do_usuario(empresa_id: int, usuario_id: int, admin=Depends(exigir_admin),
+                                con=Depends(banco)):
+    alvo = _usuario_cliente(con, empresa_id, usuario_id)
+    encerrar_sessoes(con, usuario_id)
+    auditar(con, "sessões do usuário encerradas", admin["id"], empresa_id,
+            f"usuário {usuario_id} ({alvo['email']})")
+    return _voltar_ao_usuario(empresa_id, usuario_id, "sessoes")
+
+
 @rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/senha", dependencies=CSRF)
 def redefinir_senha(request: Request, empresa_id: int, usuario_id: int, confirmo: str = Form(""),
                     admin=Depends(exigir_admin), con=Depends(banco)):
     alvo = _usuario_cliente(con, empresa_id, usuario_id)
     if confirmo != "sim":
-        return _pagina_empresa(request, con, admin, empresa_id, 400, SEM_CONFIRMACAO)
+        return _pagina_usuario(request, con, admin, empresa_id, usuario_id, 400, SEM_CONFIRMACAO)
     senha = gerar_senha_provisoria()
     con.execute("UPDATE usuarios SET senha_hash = ?, trocar_senha = 1 WHERE id = ?",
                 (gerar_hash_senha(senha), usuario_id))
     encerrar_sessoes(con, usuario_id)
     auditar(con, "senha redefinida", admin["id"], empresa_id, f"usuário {usuario_id} ({alvo['email']})")
-    return _pagina_empresa(request, con, admin, empresa_id,
+    return _pagina_usuario(request, con, admin, empresa_id, usuario_id,
                            segredo={"titulo": f"Senha provisória de {alvo['email']}", "valor": senha})
 
 
@@ -170,13 +268,13 @@ def situacao_usuario(request: Request, empresa_id: int, usuario_id: int, ativo: 
     if ativo not in ("0", "1"):
         raise HTTPException(400, "Situação inválida.")
     if ativo == "0" and confirmo != "sim":
-        return _pagina_empresa(request, con, admin, empresa_id, 400, SEM_CONFIRMACAO)
+        return _pagina_usuario(request, con, admin, empresa_id, usuario_id, 400, SEM_CONFIRMACAO)
     con.execute("UPDATE usuarios SET ativo = ? WHERE id = ?", (int(ativo), usuario_id))
     if ativo == "0":
         encerrar_sessoes(con, usuario_id)
     auditar(con, "usuário ativado" if ativo == "1" else "usuário desativado", admin["id"], empresa_id,
             f"usuário {usuario_id} ({alvo['email']})")
-    return _voltar(empresa_id)
+    return _voltar_ao_usuario(empresa_id, usuario_id)
 
 
 @rotas.post("/empresas/{empresa_id}/chaves", dependencies=CSRF)

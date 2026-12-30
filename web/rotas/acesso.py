@@ -11,9 +11,9 @@ from estanque.relatorio import NA_VERCEL
 from web import correio
 from web.banco import auditar, banco
 from web.paginas import pagina
-from web.seguranca import (abrir_sessao, autenticar, criar_recuperacao, encerrar_sessoes,
-                           fechar_sessao, gerar_hash_senha, permitir_recuperacao, redefinir_senha,
-                           sessao_atual, usuario_da_recuperacao, verificar_csrf)
+from web.seguranca import (abrir_sessao, autenticar, criar_recuperacao, fechar_sessao,
+                           gerar_hash_senha, permitir_recuperacao, redefinir_senha, sessao_atual,
+                           trocar_senha_propria, usuario_da_recuperacao, verificar_csrf)
 
 FALHA_LOGIN = "E-mail ou senha incorretos, ou muitas tentativas. Aguarde alguns minutos."
 
@@ -179,23 +179,9 @@ def formulario_trocar_senha(request: Request, usuario=Depends(sessao_atual)):
 @rotas.post("/trocar-senha", dependencies=[Depends(verificar_csrf)])
 def trocar_senha(request: Request, senha_atual: str = Form(""), nova_senha: str = Form(""),
                  confirmacao: str = Form(""), usuario=Depends(sessao_atual), con=Depends(banco)):
-    def recusar(mensagem):
-        return pagina(request, "acesso/trocar_senha.html", usuario=usuario, status=400, erro=mensagem)
-
-    # `autenticar` também limita as tentativas de adivinhar a senha atual.
-    if autenticar(con, usuario["email"], senha_atual, _ip(request)) is None:
-        return recusar("Senha atual incorreta, ou muitas tentativas. Aguarde alguns minutos.")
-    if nova_senha != confirmacao:
-        return recusar("A confirmação não é igual à nova senha.")
-    if nova_senha == senha_atual:
-        return recusar("A nova senha deve ser diferente da atual.")
-    try:
-        novo_hash = gerar_hash_senha(nova_senha)
-    except ValueError as erro:
-        return recusar(str(erro))
-    con.execute("UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE id = ?",
-                (novo_hash, usuario["id"]))
-    encerrar_sessoes(con, usuario["id"])
+    erro = trocar_senha_propria(con, usuario, senha_atual, nova_senha, confirmacao, _ip(request))
+    if erro:
+        return pagina(request, "acesso/trocar_senha.html", usuario=usuario, status=400, erro=erro)
     resposta = RedirectResponse("/", 303)
     abrir_sessao(con, resposta, usuario["id"])
     auditar(con, "senha trocada", usuario["id"], usuario["empresa_id"])

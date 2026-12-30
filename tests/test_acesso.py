@@ -102,7 +102,7 @@ def test_post_sem_csrf(cliente_http, con, criar_usuario, entrar_como):
     entrar_como(criar_usuario("adm@a.com"))
     urls = [rota.path.format(empresa_id=1, usuario_id=cliente, chave_id=1)
             for rota in admin.rotas.routes if "POST" in rota.methods]
-    assert len(urls) == 7
+    assert len(urls) == 10
     for url in [*urls, "/sair", "/trocar-senha"]:
         for dados in [{}, {"csrf": "errado"}]:
             assert cliente_http.post(url, data={"nome": "x", "confirmo": "sim", **dados}).status_code == 403

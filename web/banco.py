@@ -44,6 +44,10 @@ CREATE TABLE IF NOT EXISTS verificacoes (
 CREATE TABLE IF NOT EXISTS recuperacoes (
     token_hash TEXT PRIMARY KEY, usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
     expira_em DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS preferencias (
+    usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id),
+    tema TEXT NOT NULL DEFAULT 'sistema' CHECK (tema IN ('sistema', 'claro', 'escuro')),
+    menu_recolhido INTEGER NOT NULL DEFAULT 0);
 """
 
 

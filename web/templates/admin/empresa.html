@@ -7,12 +7,22 @@
   <a class="botao-secundario" href="/admin">Voltar às empresas</a>
 </div>
 {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
 {% if segredo %}
 <div class="aviso aviso-ok" role="status">
   <p>{{ segredo.titulo }}: <code id="segredo">{{ segredo.valor }}</code></p>
   <p>Copie agora. Ela não será mostrada de novo.</p>
 </div>
 {% endif %}
+
+<section class="cartao">
+  <h2>Nome da empresa</h2>
+  <form class="estreito" method="post" action="{{ base }}/nome">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nome <input name="nome" value="{{ empresa.nome }}" maxlength="120" required></label>
+    <button class="botao">Salvar nome</button>
+  </form>
+</section>
 
 <section class="cartao">
   <h2>Situação da empresa</h2>
@@ -35,7 +45,7 @@
   {% if usuarios %}
   <div class="tabela-rolagem">
     <table class="tabela">
-      <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Criado em (UTC)</th><th>Senha</th><th>Acesso</th></tr></thead>
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Criado em (UTC)</th><th>Conta</th></tr></thead>
       <tbody>
         {% for u in usuarios %}
         <tr>
@@ -44,26 +54,7 @@
           <td><span class="etiqueta">{{ "Ativo" if u.ativo else "Desativado" }}</span>
             {% if u.trocar_senha %}<span class="texto-suave">senha provisória</span>{% endif %}</td>
           <td>{{ u.criado_em }}</td>
-          <td>
-            <form method="post" action="{{ base }}/usuarios/{{ u.id }}/senha">
-              <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
-              <label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label>
-              <button class="botao-perigo">Redefinir senha</button>
-            </form>
-          </td>
-          <td>
-            <form method="post" action="{{ base }}/usuarios/{{ u.id }}/situacao">
-              <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
-              {% if u.ativo %}
-              <input type="hidden" name="ativo" value="0">
-              <label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label>
-              <button class="botao-perigo">Desativar</button>
-              {% else %}
-              <input type="hidden" name="ativo" value="1">
-              <button class="botao-secundario">Ativar</button>
-              {% endif %}
-            </form>
-          </td>
+          <td><a class="botao-secundario" href="{{ base }}/usuarios/{{ u.id }}">Gerenciar<span class="so-leitor"> {{ u.nome }}</span></a></td>
         </tr>
         {% endfor %}
       </tbody>

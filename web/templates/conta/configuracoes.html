@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Configurações · Estanque{% endblock %}
+
+{% macro falha(nome) %}{% if erro and secao == nome %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}{% endmacro %}
+
+{% block conteudo %}
+<div class="coluna">
+<div class="cabecalho">
+  <div>
+    <h1>Configurações</h1>
+    <p class="texto-suave">A sua conta e a aparência do sistema.</p>
+  </div>
+</div>
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<section class="cartao" id="dados" aria-labelledby="titulo-dados">
+  <h2 id="titulo-dados">Seus dados</h2>
+  {{ falha("dados") }}
+  <dl class="ficha">
+    {% if usuario.empresa_nome %}<div><dt>Empresa</dt><dd>{{ usuario.empresa_nome }}</dd></div>{% endif %}
+    <div><dt>Papel</dt><dd>{{ papel }}</dd></div>
+    <div><dt>Conta criada em</dt><dd>{{ criado_em }}</dd></div>
+  </dl>
+  <form class="estreito" method="post" action="/configuracoes/nome#dados">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nome
+      <input name="nome" value="{{ usuario.nome }}" maxlength="120" autocomplete="name" required></label>
+    <button class="botao">Salvar nome</button>
+  </form>
+</section>
+
+<section class="cartao" id="email" aria-labelledby="titulo-email">
+  <h2 id="titulo-email">E-mail</h2>
+  {{ falha("email") }}
+  <p>Você entra com <strong>{{ usuario.email }}</strong>.</p>
+  <form class="estreito" method="post" action="/configuracoes/email#email">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Novo e-mail
+      <input type="email" name="email" value="{{ digitado.email or '' }}" maxlength="254" autocomplete="email" required></label>
+    <label class="campo">Senha atual
+      <input type="password" name="senha_atual" maxlength="200" autocomplete="current-password" required></label>
+    <button class="botao">Trocar e-mail</button>
+  </form>
+</section>
+
+<section class="cartao" id="senha" aria-labelledby="titulo-senha">
+  <h2 id="titulo-senha">Senha</h2>
+  {{ falha("senha") }}
+  <p class="texto-suave">Ao trocar a senha, os outros dispositivos saem da conta.</p>
+  <form class="estreito" method="post" action="/configuracoes/senha#senha">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Senha atual
+      <input type="password" name="senha_atual" maxlength="200" autocomplete="current-password" required></label>
+    <label class="campo">Nova senha (12 caracteres ou mais)
+      <input type="password" name="nova_senha" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+    <label class="campo">Repita a nova senha
+      <input type="password" name="confirmacao" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+    <button class="botao">Trocar senha</button>
+  </form>
+</section>
+
+<section class="cartao" id="aparencia" aria-labelledby="titulo-aparencia">
+  <h2 id="titulo-aparencia">Aparência</h2>
+  {{ falha("tema") }}
+  <form method="post" action="/configuracoes/tema">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <fieldset class="opcoes">
+      <legend>Tema</legend>
+      {% for valor, rotulo in temas.items() %}
+      <label><input type="radio" name="tema" value="{{ valor }}"{% if usuario.tema == valor %} checked{% endif %}> {{ rotulo }}</label>
+      {% endfor %}
+    </fieldset>
+    <button class="botao">Salvar aparência</button>
+  </form>
+</section>
+
+<section class="cartao" id="sessoes" aria-labelledby="titulo-sessoes">
+  <h2 id="titulo-sessoes">Dispositivos conectados</h2>
+  {% if outras_sessoes %}
+  <p>Além deste, há {{ inteiro(outras_sessoes) }} {{ "outra sessão aberta" if outras_sessoes == 1 else "outras sessões abertas" }} na sua conta.</p>
+  {% else %}
+  <p>Só este dispositivo está conectado à sua conta.</p>
+  {% endif %}
+  <form method="post" action="/configuracoes/sessoes">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <button class="botao-secundario">Sair dos outros dispositivos</button>
+  </form>
+</section>
+</div>
+{% endblock %}

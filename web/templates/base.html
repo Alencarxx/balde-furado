@@ -1,34 +1,23 @@
 <!doctype html>
-<html lang="pt-BR">
+{#- O tema e o menu vêm do servidor: a página já nasce certa, sem piscar. #}
+{%- set tema = usuario.tema if usuario else tema_do_navegador %}
+<html lang="pt-BR"{% if tema in ("claro", "escuro") %} data-tema="{{ tema }}"{% endif %}{% if usuario and usuario.menu_recolhido %} data-menu="recolhido"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{ {'claro': 'light', 'escuro': 'dark'}.get(tema, 'light dark') }}">
   <title>{% block titulo %}Estanque{% endblock %}</title>
   <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/estilo.css">
 </head>
 <body>
   {% if usuario and not usuario.trocar_senha %}
-  {% set caminho = request.url.path %}
-  {% macro link(destino, texto, ativo) %}<a href="{{ destino }}"{% if ativo %} aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
-  <nav class="menu" aria-label="Principal">
-    <a class="marca" href="/">{% include "_marca.html" %}</a>
-    {% if usuario.papel == "admin" %}
-    {{ link("/admin", "Empresas", caminho.startswith("/admin") and not caminho.startswith("/admin/auditoria")) }}
-    {{ link("/admin/auditoria", "Auditoria", caminho.startswith("/admin/auditoria")) }}
-    {% else %}
-    {{ link("/painel", "Painel", caminho == "/painel") }}
-    {{ link("/clientes", "Clientes em risco", caminho == "/clientes") }}
-    {{ link("/importar", "Importar dados", caminho.startswith("/importar")) }}
-    {{ link("/resultados", "Resultados", caminho.startswith("/resultados")) }}
-    {% endif %}
-    <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ usuario.csrf }}">
-      <button class="botao-secundario">Sair</button></form>
-  </nav>
+  {% include "_menu.html" %}
   {% else %}
   <header class="marca-topo">{% include "_marca.html" %}</header>
   {% endif %}
   <main>{% block conteudo %}{% endblock %}</main>
+  {% if usuario and not usuario.trocar_senha %}<script src="/static/menu.js"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

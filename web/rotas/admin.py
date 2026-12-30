@@ -2,6 +2,7 @@
 
 O administrador vê quantas análises cada empresa tem, nunca o conteúdo delas.
 """
+import logging
 import re
 import sqlite3
 
@@ -9,21 +10,45 @@ import psycopg
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
+from web import correio, sms
 from web.banco import auditar, banco
 from web.paginas import pagina
-from web.seguranca import (TEMAS, contar_sessoes, criar_chave_api, encerrar_sessoes, exigir_admin,
-                           gerar_hash_senha, gerar_senha_provisoria, salvar_tema, trocar_email,
-                           verificar_csrf)
+from web.recuperacao import contar_codigos
+from web.rotas.acesso import enviar_link
+from web.seguranca import (TEMAS, contar_sessoes, criar_chave_api, criar_recuperacao, dentro_do_limite,
+                           encerrar_sessoes, exigir_admin, gerar_hash_senha, gerar_senha_provisoria,
+                           salvar_tema, trocar_email, verificar_csrf)
 
 MAX_NOME = 120
 SEM_CONFIRMACAO = "Marque a caixa “Confirmo” para continuar."
 EMAIL_INVALIDO = "O e-mail precisa ter @ e não pode ter espaços, como em nome@empresa.com.br."
-AVISOS_EMPRESA = {"nome": "Nome da empresa atualizado."}
+LINK_ENVIADO = "Enviamos ao e-mail do usuário um link para criar uma senha nova. Ele vale por 30 minutos."
+MAX_ENVIOS = 3  # por usuário, ou por teste, a cada 15 minutos
+MUITOS_ENVIOS = "Muitos envios em pouco tempo. Aguarde 15 minutos e tente de novo."
+MENSAGEM_DO_ADMINISTRADOR = """Olá!
+
+O administrador do Estanque enviou este link para você criar uma senha nova:
+
+{link}
+
+O link vale por 30 minutos e só funciona uma vez.
+Se você não esperava este e-mail, ignore-o: a sua senha continua a mesma.
+"""
+TESTE_ASSUNTO = "Teste de e-mail do Estanque"
+TESTE_TEXTO = """Se você está lendo isto, o envio de e-mail está funcionando.
+
+Os links de senha nova vão apontar para {url}
+Confira se esse é o endereço do seu site.
+"""
+AVISOS_EMPRESA = {"nome": "Nome da empresa atualizado.", "link": LINK_ENVIADO}
 AVISOS_USUARIO = {
     "dados": "Dados salvos.",
     "email": "Dados salvos. Como o e-mail mudou, as sessões e os links de senha do usuário foram cancelados.",
     "sessoes": "Sessões encerradas e links de senha cancelados.",
+    "link": LINK_ENVIADO,
 }
+
+_log = logging.getLogger(__name__)
 
 rotas = APIRouter(prefix="/admin", include_in_schema=False, dependencies=[Depends(exigir_admin)])
 CSRF = [Depends(verificar_csrf)]
@@ -82,7 +107,7 @@ def _pagina_empresa(request, con, admin, empresa_id: int, status=200, erro=None,
     ).fetchall()
     return pagina(request, "admin/empresa.html", usuario=admin, status=status, empresa=empresa,
                   usuarios=usuarios, chaves=chaves, erro=erro, segredo=segredo,
-                  aviso=AVISOS_EMPRESA.get(ok))
+                  aviso=AVISOS_EMPRESA.get(ok), email_ligado=correio.configuracao() is not None)
 
 
 def _pagina_usuario(request, con, admin, empresa_id: int, usuario_id: int, status=200, erro=None,
@@ -91,7 +116,8 @@ def _pagina_usuario(request, con, admin, empresa_id: int, usuario_id: int, statu
     alvo = _usuario_cliente(con, empresa_id, usuario_id)
     return pagina(request, "admin/usuario.html", usuario=admin, status=status, empresa=empresa,
                   alvo=alvo, temas=TEMAS, sessoes=contar_sessoes(con, usuario_id), erro=erro,
-                  segredo=segredo, aviso=AVISOS_USUARIO.get(ok))
+                  segredo=segredo, aviso=AVISOS_USUARIO.get(ok),
+                  email_ligado=correio.configuracao() is not None)
 
 
 def _voltar(empresa_id: int, ok: str = ""):
@@ -259,6 +285,76 @@ def redefinir_senha(request: Request, empresa_id: int, usuario_id: int, confirmo
     auditar(con, "senha redefinida", admin["id"], empresa_id, f"usuário {usuario_id} ({alvo['email']})")
     return _pagina_usuario(request, con, admin, empresa_id, usuario_id,
                            segredo={"titulo": f"Senha provisória de {alvo['email']}", "valor": senha})
+
+
+def _mandar_email(con, admin, para: str, assunto_do_erro: str, enviar) -> str | None:
+    """Executa `enviar()`. Devolve o que dizer ao administrador, ou None se o e-mail saiu."""
+    try:
+        enviar()
+    except Exception as erro:
+        motivo = correio.motivo(erro)
+        _log.error("Falha ao enviar %s: %s", assunto_do_erro, motivo)
+        auditar(con, f"falha no {assunto_do_erro}", admin["id"], detalhe=f"para {para}: {motivo}")
+        return correio.explicar(erro)
+    return None
+
+
+# `def`: o envio bloqueia e roda no pool de threads.
+@rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/link", dependencies=CSRF)
+def enviar_link_de_senha(request: Request, empresa_id: int, usuario_id: int, de: str = Form(""),
+                         admin=Depends(exigir_admin), con=Depends(banco)):
+    alvo = _usuario_cliente(con, empresa_id, usuario_id)
+
+    def recusar(mensagem, status=400):
+        if de == "empresa":
+            return _pagina_empresa(request, con, admin, empresa_id, status, mensagem)
+        return _pagina_usuario(request, con, admin, empresa_id, usuario_id, status, mensagem)
+
+    dados = correio.configuracao()
+    if dados is None:
+        return recusar("O envio de e-mail não está configurado. Veja E-mail e SMS, no menu.")
+    if not dentro_do_limite(con, (f"link:{usuario_id}", MAX_ENVIOS)):
+        return recusar(MUITOS_ENVIOS, 429)
+    criado = criar_recuperacao(con, alvo["email"])
+    if criado is None:
+        return recusar("Ative o usuário e a empresa antes de enviar o link.")
+    erro = _mandar_email(con, admin, alvo["email"], "envio do link de senha",
+                         lambda: enviar_link(dados, alvo["email"], criado[1], MENSAGEM_DO_ADMINISTRADOR))
+    if erro:
+        return recusar(erro, 502)
+    auditar(con, "link de nova senha enviado", admin["id"], empresa_id,
+            f"usuário {usuario_id} ({alvo['email']})")
+    if de == "empresa":
+        return _voltar(empresa_id, "link")
+    return _voltar_ao_usuario(empresa_id, usuario_id, "link")
+
+
+def _pagina_email(request, con, admin, status=200, erro=None, ok=""):
+    faltam = correio.faltando()
+    aviso = f"E-mail de teste enviado para {admin['email']}. Olhe também a caixa de spam."
+    return pagina(request, "admin/email.html", usuario=admin, status=status, erro=erro,
+                  aviso=aviso if ok == "teste" else None, faltam=faltam,
+                  faltam_sms=sms.faltando(), codigos=contar_codigos(con, admin["id"]))
+
+
+@rotas.get("/email")
+def email_e_sms(request: Request, ok: str = "", admin=Depends(exigir_admin), con=Depends(banco)):
+    return _pagina_email(request, con, admin, ok=ok)
+
+
+@rotas.post("/email/teste", dependencies=CSRF)
+def testar_email(request: Request, admin=Depends(exigir_admin), con=Depends(banco)):
+    dados = correio.configuracao()
+    if dados is None:
+        return _pagina_email(request, con, admin, 400, "Ainda falta configurar o envio de e-mail.")
+    if not dentro_do_limite(con, (f"teste-email:{admin['id']}", MAX_ENVIOS)):
+        return _pagina_email(request, con, admin, 429, MUITOS_ENVIOS)
+    erro = _mandar_email(con, admin, admin["email"], "e-mail de teste", lambda: correio.enviar(
+        dados, admin["email"], TESTE_ASSUNTO, TESTE_TEXTO.format(url=dados["url"])))
+    if erro:
+        return _pagina_email(request, con, admin, 502, erro)
+    auditar(con, "e-mail de teste enviado", admin["id"])
+    return RedirectResponse("/admin/email?ok=teste", 303)
 
 
 @rotas.post("/empresas/{empresa_id}/usuarios/{usuario_id}/situacao", dependencies=CSRF)

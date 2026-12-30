@@ -13,7 +13,7 @@ Os nomes dos botões podem mudar: o Google e a Vercel alteram as telas de vez em
 
 ## Parte A: enviar e-mail pelo Gmail
 
-Sem esta configuração nada quebra: a tela "Esqueci minha senha" apenas orienta a pedir uma senha nova ao administrador.
+Sem esta configuração nada quebra: a tela "Esqueci minha senha" orienta o cliente a falar com o administrador, e o administrador a usar um [código de recuperação](recuperar-acesso.md).
 
 Vale criar uma conta do Gmail só para o sistema. As pessoas vão ver esse endereço como remetente, e você não precisa guardar na Vercel uma senha da sua conta pessoal.
 

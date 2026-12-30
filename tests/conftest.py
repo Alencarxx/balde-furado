@@ -17,7 +17,9 @@ _HASH = gerar_hash_senha(SENHA)
 @pytest.fixture
 def banco_teste(tmp_path, monkeypatch):
     """Ignore o banco da aplicação. Cada teste recebe um arquivo ou esquema exclusivo."""
-    for nome in ("DATABASE_URL", "POSTGRES_URL", "VERCEL", "ESTANQUE_HTTPS"):
+    # Sem as variáveis de e-mail e SMS do computador, nenhum teste envia nada de verdade.
+    for nome in ("DATABASE_URL", "POSTGRES_URL", "VERCEL", "ESTANQUE_HTTPS", "SMTP_HOST", "SMTP_SENHA",
+                 "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_REMETENTE"):
         monkeypatch.delenv(nome, raising=False)
     monkeypatch.setenv("ESTANQUE_BANCO", str(tmp_path / "teste.db"))
     url = os.getenv("ESTANQUE_TESTE_POSTGRES")

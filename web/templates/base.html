@@ -23,5 +23,6 @@
   <main>{% block conteudo %}{% endblock %}</main>
   {% if usuario and not usuario.trocar_senha %}<script src="/static/menu.js"></script>{% endif %}
   {% block scripts %}{% endblock %}
+  {% if not incorporado %}<script src="/static/senha.js"></script>{% endif %}
 </body>
 </html>

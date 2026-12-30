@@ -1,8 +1,10 @@
 """Página inicial da administração: só contagens e a auditoria, nunca o conteúdo das análises."""
 from fastapi import APIRouter, Depends, Request
 
+from web import correio, sms
 from web.banco import banco
 from web.paginas import pagina
+from web.recuperacao import contar_codigos
 from web.rotas.painel import data_hora
 from web.seguranca import exigir_admin
 
@@ -36,4 +38,8 @@ def inicio(request: Request, admin=Depends(exigir_admin), con=Depends(banco)):
         (ULTIMAS_ACOES,),
     ).fetchall()
     acoes = [{**dict(linha), "quando": data_hora(linha["quando"])} for linha in linhas]
-    return pagina(request, "inicio_admin/inicio.html", usuario=admin, resumo=resumo, acoes=acoes)
+    # Só se está ligado e quantos códigos há: nunca os valores.
+    acesso = {"email": correio.configuracao() is not None, "sms": sms.configuracao() is not None,
+              "codigos": contar_codigos(con, admin["id"])}
+    return pagina(request, "inicio_admin/inicio.html", usuario=admin, resumo=resumo, acoes=acoes,
+                  acesso=acesso)

@@ -32,6 +32,23 @@
   </div>
 </section>
 
+<section class="cartao" aria-labelledby="titulo-acesso">
+  <div class="cabecalho">
+    <h2 id="titulo-acesso">Recuperação de acesso</h2>
+    <div class="acoes">
+      <a class="botao-secundario" href="/admin/email">E-mail e SMS</a>
+      <a class="botao-secundario" href="/configuracoes#codigos">Códigos de recuperação</a>
+    </div>
+  </div>
+  <p>E-mail: <strong>{{ "configurado" if acesso.email else "não configurado" }}</strong> ·
+    SMS: <strong>{{ "configurado" if acesso.sms else "desligado" }}</strong> ·
+    Seus códigos sem uso: <strong>{{ inteiro(acesso.codigos) }}</strong></p>
+  {% if not acesso.codigos %}
+  <p class="aviso">Você ainda não tem códigos de recuperação. Gere agora: eles funcionam mesmo sem e-mail e sem SMS.</p>
+  {% endif %}
+  <p class="texto-suave"><a href="/ajuda/admin/senhas">Como recuperar o acesso</a> · <a href="/ajuda">Central de ajuda</a></p>
+</section>
+
 <section class="cartao">
   <div class="cabecalho">
     <h2>Últimas ações</h2>

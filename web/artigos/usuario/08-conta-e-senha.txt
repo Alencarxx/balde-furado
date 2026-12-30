@@ -10,9 +10,17 @@ tela: /configuracoes | Abrir Configurações
 - Aparência: tema claro, escuro ou o mesmo do computador.
 - Dispositivos conectados: “Sair dos outros dispositivos” mantém só o que você está usando.
 
+## Mostrar a senha
+
+Cada campo de senha tem o botão “Mostrar”, para você conferir o que digitou. “Ocultar” esconde de novo, e o campo volta a ficar oculto quando o formulário é enviado. Antes de mostrar, veja se não há alguém olhando a tela.
+
 ## Esqueci minha senha
 
-Na tela de entrar, clique em “Esqueci minha senha”. Se o site envia e-mail, você recebe um link que vale por 30 minutos e funciona uma vez. Se não envia, a tela avisa: peça uma senha nova ao administrador.
+Na tela de entrar, clique em “Esqueci minha senha”. Se o site envia e-mail, informe o seu: chega um link que vale por 30 minutos e funciona uma vez. Se o site não envia e-mail, a tela avisa: peça uma senha nova ao administrador.
+
+O administrador pode mandar esse link ao seu e-mail ou criar uma senha provisória, que você troca ao entrar.
+
+Os códigos de recuperação e o SMS que aparecem nessa tela são só para o administrador.
 
 ## Entrar e sair
 

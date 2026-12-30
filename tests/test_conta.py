@@ -256,7 +256,7 @@ def test_todo_post_exige_csrf(cliente_http, con, outro_http, criar_usuario, ana)
     criar_usuario("bia@acme.com", "Acme")
     _entrar(outro_http, "bia@acme.com")
     caminhos = [rota.path for rota in conta.rotas.routes if "POST" in rota.methods]
-    assert len(caminhos) == 6
+    assert len(caminhos) == 10
     antes = _usuario(con, ana)
     dados = {"nome": "x", "email": "x@x.com", "senha_atual": SENHA, "nova_senha": NOVA,
              "confirmacao": NOVA, "tema": "escuro", "recolhido": "1"}
@@ -414,7 +414,7 @@ def test_telas_sem_estilo_nem_script_inline():
     modelos = PASTA / "templates"
     arquivos = [modelos / "_menu.html", *(modelos / "conta").glob("*.html"),
                 *(modelos / "admin").glob("*.html")]
-    assert len(arquivos) == 6
+    assert len(arquivos) == 7
     for arquivo in arquivos:
         texto = arquivo.read_text(encoding="utf-8")
         assert not re.search(r"\s(style|on[a-z]+)\s*=", texto, re.I), arquivo.name

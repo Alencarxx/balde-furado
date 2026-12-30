@@ -42,6 +42,19 @@ Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 | A2 | Responsável, prazo e histórico de contatos por cliente | O time não esquece nem duplica contato |
 | T3 | Passo a passo na primeira entrada | Chega ao primeiro resultado sem ajuda |
 
+## Administração, ajuda, suporte e acesso (Pronto, falta validar com cliente)
+
+| # | Item | Quem usa ganha |
+|---|---|---|
+| H1 | Área do administrador identificada, com página inicial | Não confunde a administração com a tela do cliente |
+| H2 | Central de ajuda com dois manuais, busca e artigos próprios | Resolve a dúvida sem pedir ajuda |
+| H3 | Suporte por chamados, com fila, notas internas e aviso por e-mail | Pede ajuda dentro do sistema e acompanha a resposta |
+| R1 | Botão para mostrar a senha | Erra menos ao digitar |
+| R2 | E-mail: status, teste e link de nova senha por usuário | O administrador confere o envio e ajuda quem perdeu a senha |
+| R3 | Códigos de recuperação, SMS e terminal para o administrador | Não fica trancado para fora |
+
+Falta testar o envio real de e-mail e de SMS no site publicado. O SMS exige conta paga na Twilio e fica desligado sem configuração.
+
 ## 3. Agir sobre o risco
 
 Prontos, falta validar com cliente:

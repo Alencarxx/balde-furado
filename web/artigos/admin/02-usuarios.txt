@@ -15,6 +15,7 @@ No primeiro acesso, o sistema obriga a pessoa a trocar essa senha.
 Na lista de usuários, “Gerenciar” abre a conta:
 
 - Dados do usuário: nome, e-mail e tema. Trocar o e-mail encerra as sessões e cancela os links de senha.
+- Senha: criar uma provisória ou enviar um link por e-mail. Veja o artigo “Senhas e recuperação de acesso”.
 - Sessões: “Encerrar sessões” desconecta a pessoa de todos os dispositivos.
 - Acesso: “Desativar usuário” encerra as sessões e impede a entrada. Exige marcar “Confirmo”. “Ativar usuário” desfaz.
 

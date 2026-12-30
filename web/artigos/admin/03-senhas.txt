@@ -1,8 +1,8 @@
-# Senhas
-resumo: Redefinir a senha de alguém e o que acontece com a sua.
-tela: /admin | Abrir Empresas
+# Senhas e recuperação de acesso
+resumo: Redefinir senhas, enviar links, testar o e-mail e não perder a sua conta.
+tela: /admin/email | Abrir E-mail e SMS
 
-Ninguém consegue ver a senha de outra pessoa: o sistema guarda só um resumo dela, que não pode ser revertido.
+Ninguém consegue ver a senha de outra pessoa: o sistema guarda só um resumo dela, que não pode ser revertido. Todo campo de senha tem o botão “Mostrar”, para conferir o que foi digitado.
 
 ## Redefinir a senha de um usuário
 
@@ -12,10 +12,40 @@ Ninguém consegue ver a senha de outra pessoa: o sistema guarda só um resumo de
 
 A pessoa é desconectada de todos os dispositivos e precisa escolher uma senha nova ao entrar. Antes de redefinir, confirme que o pedido veio mesmo dela.
 
-## Esqueci minha senha, por e-mail
+## Enviar um link ao usuário
 
-Só funciona se o site estiver configurado para enviar e-mail (variáveis SMTP_* e ESTANQUE_URL; o passo a passo está em docs/email-e-dominio.md, no projeto). Sem isso, a tela orienta a pedir uma senha nova ao administrador.
+Com o e-mail configurado, há o botão “Enviar link de nova senha” na lista de usuários da empresa e em “Gerenciar”. Ele aparece para usuário ativo de empresa ativa. A pessoa escolhe a própria senha, e a atual continua valendo até lá. O link vale por 30 minutos e funciona uma vez. São até 3 envios por usuário a cada 15 minutos.
+
+## E-mail: status e teste
+
+No menu, “E-mail e SMS” mostra se o e-mail está “Configurado” ou “Não configurado” e, neste caso, o nome do que falta. “Enviar e-mail de teste” manda uma mensagem para o seu próprio e-mail. Se não sair, a tela explica o motivo provável. São até 3 testes a cada 15 minutos.
+
+Para ligar, cadastre SMTP_HOST, SMTP_PORT, SMTP_USUARIO, SMTP_SENHA, SMTP_REMETENTE e ESTANQUE_URL e publique o site de novo. No Gmail, SMTP_SENHA é uma senha de app, não a senha normal. O passo a passo está em docs/recuperar-acesso.md, no projeto. Os avisos de chamados usam o mesmo e-mail.
 
 ## A sua conta de administrador
 
-Troque a sua senha em Configurações. Uma conta nova de administrador é criada no computador que tem o projeto, com o atalho criar-admin.bat (banco local) ou criar-admin-vercel.bat (site publicado).
+Troque a sua senha em Configurações. Se esquecer, há quatro caminhos: código de recuperação, link por e-mail, código por SMS e terminal. Prepare antes de precisar, começando pelos códigos.
+
+## Códigos de recuperação
+
+Em Configurações, no quadro “Códigos de recuperação”, digite a senha atual e clique em “Gerar códigos”. São 10 códigos, mostrados uma única vez: guarde-os fora deste computador. Cada um funciona uma vez, e gerar códigos novos invalida os anteriores. Eles funcionam sem e-mail e sem SMS.
+
+Para usar, clique em “Esqueci minha senha” na tela de entrar, escolha o código de recuperação e informe o e-mail, um dos códigos e a senha nova.
+
+## SMS (opcional)
+
+O SMS é só para o administrador, exige conta paga na Twilio (a conta de teste não envia o código) e cada mensagem é cobrada. Fica desligado sem configuração: enquanto faltar TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN ou TWILIO_REMETENTE, o SMS não aparece na tela de entrar nem em Configurações, e “E-mail e SMS” mostra “Desligado”.
+
+Com o SMS ligado:
+
+1. Em Configurações, no quadro “Celular para recuperar a senha”, informe o número com DDD e a senha atual.
+2. Digite o código que chegar, para confirmar o celular.
+3. Se esquecer a senha, clique em “Esqueci minha senha” e peça o código por SMS.
+
+O código tem 6 números, vale 10 minutos e aceita 5 tentativas. Há um limite de 3 pedidos por conta e 5 por endereço de internet a cada hora, e de 20 SMS por dia no site inteiro. É o caminho menos seguro: quem conseguir um chip com o seu número recebe o código.
+
+## Pelo terminal
+
+É o último recurso e precisa de um computador com a pasta do projeto. Abra criar-admin.bat (banco no computador) ou criar-admin-vercel.bat (site publicado, com o endereço do banco em mãos) e informe o mesmo e-mail da sua conta. O programa pergunta se deve definir uma senha nova: responda s e digite a senha duas vezes. As sessões abertas são encerradas.
+
+Contas de cliente nunca são alteradas por ali. Os códigos de recuperação e o celular continuam valendo: se suspeitar de invasão, gere códigos novos e confira o celular. Os mesmos atalhos criam uma conta nova de administrador.

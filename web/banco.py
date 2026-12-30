@@ -61,6 +61,18 @@ CREATE TABLE IF NOT EXISTS contatos (
 CREATE INDEX IF NOT EXISTS contatos_por_cliente ON contatos (empresa_id, cliente_id);
 CREATE TABLE IF NOT EXISTS passos_dispensados (
     usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id));
+CREATE TABLE IF NOT EXISTS codigos_recuperacao (
+    codigo_hash TEXT PRIMARY KEY, usuario_id BIGINT NOT NULL REFERENCES usuarios(id));
+CREATE TABLE IF NOT EXISTS telefones (
+    usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id), numero TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS codigos_sms (
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    finalidade TEXT NOT NULL CHECK (finalidade IN ('cadastro', 'senha')),
+    codigo_hash TEXT NOT NULL, numero TEXT NOT NULL, expira_em DOUBLE PRECISION NOT NULL,
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (usuario_id, finalidade));
+CREATE TABLE IF NOT EXISTS envios_sms (chave TEXT NOT NULL, quando DOUBLE PRECISION NOT NULL);
+CREATE INDEX IF NOT EXISTS envios_sms_por_chave ON envios_sms (chave, quando);
 """
 
 # Suporte por chamados e central de ajuda.

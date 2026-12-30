@@ -36,6 +36,7 @@ Siga o [passo a passo](docs/vercel.md), que usa um banco Postgres. O plano gratu
 - [Dados que o cliente envia](docs/dados.md)
 - [API](docs/api.md)
 - [Publicar na Vercel](docs/vercel.md)
+- [Recuperar o acesso](docs/recuperar-acesso.md)
 - [Plano revisado](docs/plano.md)
 - [Casos reais publicados](docs/casos.md)
 - [Roteiro do piloto](docs/piloto.md)
@@ -51,7 +52,7 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 - **Página do cliente:** responsável, prazo e linha do tempo dos contatos. Abra pelo código, em qualquer lista.
 - **Relatório para a diretoria:** botão no painel, para imprimir ou salvar em PDF.
 - **Resultados:** 60 dias depois, envie quem cancelou para conferir o acerto e ver a evolução.
-- **Esqueci minha senha:** precisa de e-mail configurado; veja [docs/email-e-dominio.md](docs/email-e-dominio.md).
+- **Esqueci minha senha:** link por e-mail para todos; códigos de recuperação e SMS (opcional) para o administrador. Veja [docs/recuperar-acesso.md](docs/recuperar-acesso.md).
 
 ## Conta, rotina e outras entradas
 
@@ -63,4 +64,13 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 
 - **Página do cliente:** motivo com números, responsável, prazo e histórico de contatos.
 - **Primeiro acesso:** o painel mostra o passo a passo até o primeiro resultado.
+
+## Administração, ajuda, suporte e acesso
+
+- **Área do administrador:** faixa “Administração” e cor própria em todas as telas, e uma página inicial (`/admin/inicio`) com empresas, usuários, chamados, recuperação de acesso e auditoria.
+- **Central de ajuda** (`/ajuda`): manual do usuário, manual do administrador (só para ele), busca e artigos próprios em texto simples. Os manuais ficam em `web/artigos/`; ao mudar uma tela, atualize o artigo dela.
+- **Suporte** (`/suporte`): chamados por empresa, com fila, notas internas, situação e prioridade para o administrador. Com o e-mail ligado, há aviso de novidade, sem o texto do chamado.
+- **Mostrar a senha:** botão em todos os campos de senha.
+- **E-mail e SMS** (menu do administrador): o que está ligado, teste de envio e link de nova senha por usuário.
+- **Recuperar o acesso:** códigos de recuperação, SMS pela Twilio (conta paga; desligado sem configuração) e o terminal. Veja [docs/recuperar-acesso.md](docs/recuperar-acesso.md).
 

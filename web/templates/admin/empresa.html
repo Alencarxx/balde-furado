@@ -54,7 +54,16 @@
           <td><span class="etiqueta">{{ "Ativo" if u.ativo else "Desativado" }}</span>
             {% if u.trocar_senha %}<span class="texto-suave">senha provisória</span>{% endif %}</td>
           <td>{{ u.criado_em }}</td>
-          <td><a class="botao-secundario" href="{{ base }}/usuarios/{{ u.id }}">Gerenciar<span class="so-leitor"> {{ u.nome }}</span></a></td>
+          <td><div class="acoes">
+            <a class="botao-secundario" href="{{ base }}/usuarios/{{ u.id }}">Gerenciar<span class="so-leitor"> {{ u.nome }}</span></a>
+            {% if email_ligado and u.ativo and empresa.ativa %}
+            <form method="post" action="{{ base }}/usuarios/{{ u.id }}/link">
+              <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+              <input type="hidden" name="de" value="empresa">
+              <button class="botao-secundario">Enviar link de nova senha<span class="so-leitor"> para {{ u.nome }}</span></button>
+            </form>
+            {% endif %}
+          </div></td>
         </tr>
         {% endfor %}
       </tbody>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}E-mail e SMS · Estanque{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<div class="cabecalho">
+  <div>
+    <h1>E-mail e SMS</h1>
+    <p class="texto-suave">O que está ligado para quem esquece a senha. O e-mail também leva os avisos de chamados.</p>
+  </div>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<section class="cartao" aria-labelledby="titulo-envio">
+  <h2 id="titulo-envio">E-mail <span class="etiqueta">{{ "Configurado" if not faltam else "Não configurado" }}</span></h2>
+  {% if not faltam %}
+  <p>O site manda os links de senha nova. Para conferir, envie um teste para <strong>{{ usuario.email }}</strong>.</p>
+  <form method="post" action="/admin/email/teste">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <button class="botao">Enviar e-mail de teste</button>
+  </form>
+  {% else %}
+  <p>Falta configurar (ou o valor não vale):</p>
+  <ul>{% for nome in faltam %}<li><code>{{ nome }}</code></li>{% endfor %}</ul>
+  <h3>Como ligar, com o Gmail</h3>
+  <ol>
+    <li>Na conta do Gmail que vai enviar, ligue a verificação em duas etapas.</li>
+    <li>Crie uma <strong>senha de app</strong> em myaccount.google.com/apppasswords.</li>
+    <li>Na Vercel, em <strong>Settings → Environment Variables</strong>, cadastre <code>SMTP_HOST</code> (smtp.gmail.com), <code>SMTP_PORT</code> (587), <code>SMTP_USUARIO</code>, <code>SMTP_SENHA</code> (a senha de app, sem espaços), <code>SMTP_REMETENTE</code> e <code>ESTANQUE_URL</code> (o endereço do site, com https).</li>
+    <li>Publique de novo (<strong>Deployments → Redeploy</strong>) e volte a esta página.</li>
+  </ol>
+  <p class="texto-suave">O passo a passo completo está em <code>docs/recuperar-acesso.md</code>, nos arquivos do sistema.</p>
+  {% endif %}
+</section>
+
+<section class="cartao" aria-labelledby="titulo-sms">
+  <h2 id="titulo-sms">SMS (opcional) <span class="etiqueta">{{ "Configurado" if not faltam_sms else "Desligado" }}</span></h2>
+  {% if not faltam_sms %}
+  <p>Cadastre e confirme o seu celular em <a href="/configuracoes#celular">Configurações</a>. Cada SMS é cobrado pela Twilio, e a conta de teste dela não envia o código.</p>
+  {% else %}
+  <p>Serve só para o administrador e é cobrado por mensagem. Para ligar, falta:</p>
+  <ul>{% for nome in faltam_sms %}<li><code>{{ nome }}</code></li>{% endfor %}</ul>
+  <p class="texto-suave">É preciso uma conta paga na Twilio. Veja <code>docs/recuperar-acesso.md</code>.</p>
+  {% endif %}
+</section>
+
+<section class="cartao" aria-labelledby="titulo-reserva">
+  <h2 id="titulo-reserva">Sua reserva</h2>
+  <p>{% if codigos %}Você tem {{ codigos }} {{ "código de recuperação" if codigos == 1 else "códigos de recuperação" }}.{% else %}<strong>Você ainda não tem códigos de recuperação.</strong> Eles funcionam mesmo sem e-mail e sem SMS.{% endif %}</p>
+  <a class="botao-secundario" href="/configuracoes#codigos">{{ "Ver em Configurações" if codigos else "Gerar códigos" }}</a>
+</section>
+</div>
+{% endblock %}

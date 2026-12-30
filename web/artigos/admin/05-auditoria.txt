@@ -2,7 +2,7 @@
 resumo: Quem fez o quê, e quando.
 tela: /admin/auditoria | Abrir Auditoria
 
-A auditoria registra as ações importantes: empresas, usuários, senhas, chaves, importações, acompanhamento de clientes, chamados e artigos de ajuda.
+A auditoria registra as ações importantes: empresas, usuários, senhas, chaves, importações, acompanhamento de clientes, chamados, artigos de ajuda, envios de link e de e-mail de teste e a recuperação de acesso.
 
 A tela mostra os 200 registros mais novos, com a data e a hora em UTC (três horas à frente de Brasília), quem fez, a empresa, a ação e um detalhe. O Início da administração mostra os últimos dez, no horário de Brasília.
 

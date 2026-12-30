@@ -40,9 +40,16 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def gerar_hash_senha(senha: str) -> str:
+def problema_na_senha(senha: str) -> str | None:
+    """O motivo para recusar uma senha nova, ou None. Não custa nada, ao contrário do resumo."""
     if len(senha) < SENHA_MINIMA or len(senha) > 200:
-        raise ValueError(f"A senha deve ter de {SENHA_MINIMA} a 200 caracteres.")
+        return f"A senha deve ter de {SENHA_MINIMA} a 200 caracteres."
+    return None
+
+
+def gerar_hash_senha(senha: str) -> str:
+    if problema := problema_na_senha(senha):
+        raise ValueError(problema)
     sal = secrets.token_bytes(16)
     resumo = hashlib.scrypt(senha.encode(), salt=sal, **_SCRYPT)
     return base64.b64encode(sal).decode() + "$" + base64.b64encode(resumo).decode()
@@ -133,10 +140,12 @@ def fechar_sessao(con, request: Request, resposta) -> None:
 def encerrar_sessoes(con, usuario_id: int) -> None:
     """Chame ao desativar o usuário ou trocar/redefinir a senha.
 
-    Também cancela os links de "esqueci minha senha" ainda não usados.
+    Também cancela os links e os códigos por SMS ainda não usados. Os códigos de
+    recuperação continuam: só mudam quando o administrador gera outros.
     """
     con.execute("DELETE FROM sessoes WHERE usuario_id = ?", (usuario_id,))
     con.execute("DELETE FROM recuperacoes WHERE usuario_id = ?", (usuario_id,))
+    con.execute("DELETE FROM codigos_sms WHERE usuario_id = ?", (usuario_id,))
 
 
 def encerrar_outras_sessoes(con, request: Request, usuario_id: int) -> int:
@@ -184,21 +193,27 @@ def trocar_email(con, usuario_id: int, email: str) -> bool:
     return True
 
 
-def permitir_recuperacao(con, email: str, ip: str) -> bool:
-    """Limita os pedidos por IP e por e-mail, exista a conta ou não.
+def dentro_do_limite(con, *limites: tuple[str, int]) -> bool:
+    """Conta um pedido em cada (chave, máximo), dentro de JANELA_FALHAS. False se um estourou.
 
     Usa a tabela `falhas_login`, com chaves próprias. Cada pedido é gravado antes de
-    contado, para que pedidos simultâneos não passem todos do limite.
+    contado, para que pedidos simultâneos não passem todos do limite. Depois do primeiro
+    limite estourado, as chaves seguintes não são gastas.
     """
     agora = time.time()
     con.execute("DELETE FROM falhas_login WHERE quando < ?", (agora - JANELA_FALHAS,))
-    # O IP vem primeiro: um IP bloqueado não gasta a cota do e-mail de outra pessoa.
-    for chave, maximo in ((f"rec-ip:{ip}", MAX_PEDIDOS_IP), (f"rec-email:{email}", MAX_PEDIDOS_EMAIL)):
+    for chave, maximo in limites:
         con.execute("INSERT INTO falhas_login VALUES (?, ?)", (chave, agora))
         if con.execute("SELECT COUNT(*) FROM falhas_login WHERE chave = ?", (chave,)).fetchone()[0] > maximo:
             con.execute("DELETE FROM falhas_login WHERE chave = ? AND quando = ?", (chave, agora))
             return False
     return True
+
+
+def permitir_recuperacao(con, email: str, ip: str) -> bool:
+    """Limita os pedidos de link por IP e por e-mail, exista a conta ou não."""
+    # O IP vem primeiro: um IP bloqueado não gasta a cota do e-mail de outra pessoa.
+    return dentro_do_limite(con, (f"rec-ip:{ip}", MAX_PEDIDOS_IP), (f"rec-email:{email}", MAX_PEDIDOS_EMAIL))
 
 
 def criar_recuperacao(con, email: str):
@@ -241,12 +256,17 @@ def redefinir_senha(con, token: str, usuario, novo_hash: str, ip: str) -> bool:
     ).fetchall()
     if not apagadas:
         return False
+    gravar_senha_recuperada(con, usuario, novo_hash, ip)
+    return True
+
+
+def gravar_senha_recuperada(con, usuario, novo_hash: str, ip: str) -> None:
+    """Depois de provada a identidade: troca a senha e derruba sessões, links e códigos por SMS."""
     con.execute("UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE id = ?",
                 (novo_hash, usuario["id"]))
     encerrar_sessoes(con, usuario["id"])
     # Quem errou a senha várias vezes antes de pedir outra não fica bloqueado.
     con.execute("DELETE FROM falhas_login WHERE chave = ?", (f"conta:{usuario['email']}|{ip}",))
-    return True
 
 
 def sessao_atual(request: Request, con=Depends(banco)):

@@ -246,6 +246,12 @@ select, textarea {
   font-weight: 400;
 }
 textarea { min-height: 6rem; resize: vertical; }
+.linha-senha { display: flex; gap: .5rem; }
+.linha-senha input { flex: 1; min-width: 0; }
+/* Mais específico que a regra de largura total dos botões da tela de entrar. */
+.linha-senha .ver-senha { flex: none; width: auto; min-width: 5.75rem; }
+.codigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .25rem 1rem; margin: 0 0 .75rem; padding-left: 1.5rem; font-size: 1.05rem; }
+.tela-acesso h2 { margin-top: 1rem; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--acao); align-self: flex-start; }
 fieldset { border: 1px solid var(--linha); border-radius: 8px; margin: 0 0 1rem; padding: 1rem; }
 
@@ -283,7 +289,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 
 /* Tabelas */
-.tabela-rolagem { max-width: 100%; overflow-x: auto; margin-bottom: .75rem; }
+/* `relative`: sem isto, o .so-leitor de uma célula escapa da rolagem e alarga a página. */
+.tabela-rolagem { position: relative; max-width: 100%; overflow-x: auto; margin-bottom: .75rem; }
 .tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .tabela th, .tabela td {
   padding: .6rem .75rem;
@@ -293,6 +300,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .tabela th { color: var(--texto-suave); font-weight: 600; white-space: nowrap; }
 .tabela .numero { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabela .acoes { flex-wrap: nowrap; }
+.tabela .acoes form { margin: 0; }
+.tabela .acoes .botao-secundario { white-space: nowrap; }
 .tabela th .ordenar {
   min-height: 2rem;
   padding: 0;

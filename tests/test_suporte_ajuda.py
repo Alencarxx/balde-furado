@@ -5,8 +5,9 @@ import smtplib
 import pytest
 from fastapi.testclient import TestClient
 
-from web import ajuda, correio, suporte
+from web import ajuda, correio, recuperacao, sms, suporte
 from web.paginas import PASTA
+from web.rotas import admin as rotas_admin
 from web.rotas import ajuda as rotas_ajuda
 from web.rotas import suporte as rotas_suporte
 
@@ -547,3 +548,55 @@ def test_telas_novas_sem_estilo_nem_script_inline():
         texto = arquivo.read_text(encoding="utf-8")
         assert not re.search(r"\s(style|on[a-z]+)\s*=", texto, re.I), arquivo.name
         assert "|safe" not in texto.replace(" ", "") and "<script" not in texto, arquivo.name
+
+
+# Junção com a recuperação de acesso
+
+def test_pagina_inicial_leva_as_secoes_de_acesso(con, admin):
+    html = admin.get("/admin/inicio").text
+    for destino in ("/admin/email", "/configuracoes#codigos", "/ajuda/admin/senhas", "/ajuda"):
+        assert f'href="{destino}"' in html, destino
+    assert "não configurado" in html and "desligado" in html and "ainda não tem códigos" in html
+    recuperacao.gerar_codigos(con, admin.id)
+    html = admin.get("/admin/inicio").text
+    assert "Seus códigos sem uso: <strong>10</strong>" in html and "ainda não tem códigos" not in html
+
+
+def test_faixa_nas_telas_de_acesso_do_admin(ana, admin):
+    for url in ["/admin/email", "/configuracoes"]:
+        html = admin.get(url).text
+        assert 'data-area="admin"' in html and 'class="faixa-admin"' in html and "senha.js" in html, url
+    assert 'href="/admin/email"' in admin.get("/admin/inicio").text
+    html = ana.get("/configuracoes").text
+    assert 'data-area="admin"' not in html and "/admin/email" not in html
+
+
+def test_telas_sem_sessao_com_chamado_pendente(cliente_http, ana, monkeypatch):
+    _abrir(ana)  # há novidade para o administrador, mas ninguém entrou nestas telas
+    for nome, valor in (("TWILIO_ACCOUNT_SID", "ACteste"), ("TWILIO_AUTH_TOKEN", "x"),
+                        ("TWILIO_REMETENTE", "+15550001111")):
+        monkeypatch.setenv(nome, valor)
+    for url in ["/entrar", "/esqueci-senha", "/recuperar/codigo", "/recuperar/sms", "/redefinir-senha",
+                "/nao-existe"]:
+        r = cliente_http.get(url)
+        assert r.status_code == (404 if url == "/nao-existe" else 200), url
+        assert 'class="novidade"' not in r.text and "faixa-admin" not in r.text, url
+        assert "senha.js" in r.text, url
+    politica = cliente_http.get("/redefinir-senha").headers["Content-Security-Policy"]
+    assert "script-src 'sha256-" in politica and "'self'" in politica.split("script-src", 1)[1]
+
+
+def test_ajuda_bate_com_a_recuperacao_de_acesso():
+    def texto(nome, slug):
+        return next(a["texto"] for a in ajuda.manual(nome) if a["slug"] == slug)
+
+    senhas = texto("admin", "senhas")
+    assert f"São {recuperacao.QUANTOS_CODIGOS} códigos" in senhas
+    assert f"vale {recuperacao.VALIDADE_SMS // 60} minutos e aceita {recuperacao.MAX_TENTATIVAS_SMS}" in senhas
+    assert f"limite de {recuperacao.MAX_SMS_CONTA} pedidos por conta e {recuperacao.MAX_SMS_IP} por" in senhas
+    assert f"{recuperacao.MAX_SMS_DIA} SMS por dia" in senhas
+    assert f"até {rotas_admin.MAX_ENVIOS} envios" in senhas and f"até {rotas_admin.MAX_ENVIOS} testes" in senhas
+    for variavel in (*sms.VARIAVEIS, *correio.VARIAVEIS.values()):
+        assert variavel in senhas, variavel
+    assert "conta paga na Twilio" in senhas and "desligado sem configuração" in senhas
+    assert "Mostrar a senha" in texto("usuario", "conta-e-senha")

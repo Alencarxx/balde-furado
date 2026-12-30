@@ -75,7 +75,7 @@ python -m venv .venv
 }
 ```
 
-4. Informe seu nome, e-mail e uma senha de pelo menos 12 caracteres (duas vezes). No fim deve aparecer **Administrador criado**.
+4. Informe seu nome, e-mail e uma senha de pelo menos 12 caracteres (duas vezes). No fim deve aparecer **Administrador criado**. Depois de entrar no site, gere os [códigos de recuperação](recuperar-acesso.md).
 5. Copie qualquer outra coisa, para tirar o endereço da área de transferência. Se o histórico dela estiver ligado (tecla Windows + V), apague o item.
 
 ## 6. Verificar

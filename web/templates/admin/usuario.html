@@ -43,6 +43,14 @@
     <p><label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label></p>
     <button class="botao-perigo">Redefinir senha</button>
   </form>
+  {% if email_ligado and alvo.ativo and empresa.ativa %}
+  <h3>Ou envie um link por e-mail</h3>
+  <p class="texto-suave">O usuário escolhe a própria senha, pelo link. A senha atual continua valendo até lá.</p>
+  <form method="post" action="{{ base }}/link">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <button class="botao">Enviar link de nova senha</button>
+  </form>
+  {% endif %}
 </section>
 
 <section class="cartao">

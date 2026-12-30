@@ -4,13 +4,18 @@ import hashlib
 import hmac
 import os
 import secrets
+import sqlite3
 import time
 
+import psycopg
 from fastapi import Depends, HTTPException, Request
 
 from web.banco import banco
 
 COOKIE = "estanque_sessao"
+# Só a aparência: faz a tela de entrar seguir o tema de quem usou este navegador.
+COOKIE_TEMA = "estanque_tema"
+TEMAS = {"sistema": "Seguir o computador", "claro": "Claro", "escuro": "Escuro"}
 DURACAO_SESSAO = 8 * 3600
 JANELA_FALHAS = 15 * 60
 MAX_FALHAS_CONTA = 5
@@ -19,6 +24,7 @@ VALIDADE_RECUPERACAO = 30 * 60
 MAX_PEDIDOS_EMAIL = 3  # pedidos de senha nova dentro de JANELA_FALHAS
 MAX_PEDIDOS_IP = 10
 SENHA_MINIMA = 12
+SENHA_ATUAL_ERRADA = "Senha atual incorreta, ou muitas tentativas. Aguarde alguns minutos."
 _SCRYPT = {"n": 2**15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 
 
@@ -96,6 +102,27 @@ def abrir_sessao(con, resposta, usuario_id: int) -> None:
         COOKIE, token, max_age=DURACAO_SESSAO, httponly=True, samesite="lax", path="/",
         secure=_cookie_seguro(),
     )
+    preferencia = con.execute("SELECT tema FROM preferencias WHERE usuario_id = ?", (usuario_id,)).fetchone()
+    gravar_cookie_tema(resposta, preferencia["tema"] if preferencia else "sistema")
+
+
+def gravar_cookie_tema(resposta, tema: str) -> None:
+    resposta.set_cookie(
+        COOKIE_TEMA, tema, max_age=365 * 86400, httponly=True, samesite="lax", path="/",
+        secure=_cookie_seguro(),
+    )
+
+
+def salvar_tema(con, usuario_id: int, tema: str) -> None:
+    """`tema` precisa ser uma das chaves de TEMAS."""
+    con.execute("INSERT INTO preferencias (usuario_id, tema) VALUES (?, ?) "
+                "ON CONFLICT (usuario_id) DO UPDATE SET tema = excluded.tema", (usuario_id, tema))
+
+
+def salvar_menu(con, usuario_id: int, recolhido: bool) -> None:
+    con.execute("INSERT INTO preferencias (usuario_id, menu_recolhido) VALUES (?, ?) "
+                "ON CONFLICT (usuario_id) DO UPDATE SET menu_recolhido = excluded.menu_recolhido",
+                (usuario_id, int(recolhido)))
 
 
 def fechar_sessao(con, request: Request, resposta) -> None:
@@ -110,6 +137,51 @@ def encerrar_sessoes(con, usuario_id: int) -> None:
     """
     con.execute("DELETE FROM sessoes WHERE usuario_id = ?", (usuario_id,))
     con.execute("DELETE FROM recuperacoes WHERE usuario_id = ?", (usuario_id,))
+
+
+def encerrar_outras_sessoes(con, request: Request, usuario_id: int) -> int:
+    """Mantém só a sessão deste navegador. Devolve quantas foram encerradas."""
+    return con.execute(
+        "DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?",
+        (usuario_id, _hash_token(request.cookies.get(COOKIE, ""))),
+    ).rowcount
+
+
+def contar_sessoes(con, usuario_id: int) -> int:
+    return con.execute("SELECT COUNT(*) FROM sessoes WHERE usuario_id = ? AND expira_em > ?",
+                       (usuario_id, time.time())).fetchone()[0]
+
+
+def trocar_senha_propria(con, usuario, senha_atual: str, nova_senha: str, confirmacao: str,
+                         ip: str) -> str | None:
+    """A troca de senha feita pelo próprio usuário. Devolve o motivo da recusa, ou None.
+
+    Quando grava, derruba todas as sessões dele: abra uma nova para este navegador.
+    """
+    # `autenticar` também limita as tentativas de adivinhar a senha atual.
+    if autenticar(con, usuario["email"], senha_atual, ip) is None:
+        return SENHA_ATUAL_ERRADA
+    if nova_senha != confirmacao:
+        return "A confirmação não é igual à nova senha."
+    if nova_senha == senha_atual:
+        return "A nova senha deve ser diferente da atual."
+    try:
+        novo_hash = gerar_hash_senha(nova_senha)
+    except ValueError as erro:
+        return str(erro)
+    con.execute("UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE id = ?",
+                (novo_hash, usuario["id"]))
+    encerrar_sessoes(con, usuario["id"])
+    return None
+
+
+def trocar_email(con, usuario_id: int, email: str) -> bool:
+    """False se o e-mail já é de outra conta. Depois de trocar, chame encerrar_sessoes."""
+    try:
+        con.execute("UPDATE usuarios SET email = ? WHERE id = ?", (email, usuario_id))
+    except (sqlite3.IntegrityError, psycopg.IntegrityError):
+        return False
+    return True
 
 
 def permitir_recuperacao(con, email: str, ip: str) -> bool:
@@ -180,10 +252,12 @@ def redefinir_senha(con, token: str, usuario, novo_hash: str, ip: str) -> bool:
 def sessao_atual(request: Request, con=Depends(banco)):
     """Usuário com sessão válida, mesmo com senha provisória. Inclui `csrf`."""
     usuario = con.execute(
-        """SELECT u.id, u.nome, u.email, u.papel, u.empresa_id, u.trocar_senha,
-                  e.nome AS empresa_nome, s.csrf
+        """SELECT u.id, u.nome, u.email, u.papel, u.empresa_id, u.trocar_senha, u.criado_em,
+                  e.nome AS empresa_nome, s.csrf,
+                  COALESCE(p.tema, 'sistema') AS tema, COALESCE(p.menu_recolhido, 0) AS menu_recolhido
            FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
            LEFT JOIN empresas e ON e.id = u.empresa_id
+           LEFT JOIN preferencias p ON p.usuario_id = u.id
            WHERE s.token_hash = ? AND s.expira_em > ? AND u.ativo = 1
              AND (u.papel = 'admin' OR e.ativa = 1)""",
         (_hash_token(request.cookies.get(COOKIE, "")), time.time()),

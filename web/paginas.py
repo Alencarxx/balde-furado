@@ -5,6 +5,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from web.formatos import inteiro, porcento, reais
+from web.seguranca import COOKIE_TEMA
 
 PASTA = Path(__file__).parent
 _modelos = Jinja2Templates(PASTA / "templates")
@@ -14,6 +15,5 @@ _modelos.env.globals.update(inteiro=inteiro)  # as macros também usam
 
 def pagina(request: Request, arquivo: str, usuario=None, status: int = 200, **contexto):
     """`usuario` vem de seguranca.*; com ele, base.html mostra o menu."""
-    return _modelos.TemplateResponse(
-        request, arquivo, {"usuario": usuario, **contexto}, status_code=status
-    )
+    contexto = {"usuario": usuario, "tema_do_navegador": request.cookies.get(COOKIE_TEMA), **contexto}
+    return _modelos.TemplateResponse(request, arquivo, contexto, status_code=status)

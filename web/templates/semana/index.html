@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Quem atender esta semana | Estanque{% endblock %}
+
+{% macro cliente(c, contatado) %}
+<li class="cartao">
+  <div class="cabecalho">
+    <h3>{{ codigo_curto(c.cliente_id) }}</h3>
+    <p><strong>{{ c.mrr_em_risco|reais }}</strong> em risco por mês
+      <span class="texto-suave">· risco de {{ porcento1(c.risco) }} sobre {{ c.mrr|reais }}</span></p>
+  </div>
+  <p><span class="etiqueta">{{ c.furo_principal }}</span>
+    {% if contatado %}<span class="texto-suave">Contatado em {{ c.em }}</span>{% endif %}</p>
+  <p class="texto-suave">{{ motivo(c) }}</p>
+  <p><strong>O que fazer:</strong> {{ c.acao_sugerida }}</p>
+  <form class="acoes" method="post" action="/clientes/situacao?analise={{ analise.id }}">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <input type="hidden" name="linha" value="{{ c.linha }}">
+    <input type="hidden" name="voltar" value="esta-semana">
+    {% if contatado %}
+    <button class="botao" name="situacao" value="resolvido">Marcar como resolvido</button>
+    <button class="botao-secundario" name="situacao" value="nenhuma">Desfazer contato</button>
+    {% else %}
+    <button class="botao" name="situacao" value="contatado">Marcar como contatado</button>
+    <button class="botao-secundario" name="situacao" value="resolvido">Marcar como resolvido</button>
+    {% endif %}
+  </form>
+</li>
+{% endmacro %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="/static/entradas.css">
+<div class="cabecalho">
+  <div>
+    <h1>Quem atender esta semana</h1>
+    {% if descricao %}<p class="texto-suave">Da análise de {{ descricao }}</p>{% endif %}
+  </div>
+  {% if analise %}<a class="botao-secundario" href="/clientes?analise={{ analise.id }}">Ver todos os clientes</a>{% endif %}
+</div>
+{% if not analise %}
+<section class="cartao vazio">
+  <h2>{{ "Ainda não há previsão por cliente" if tem_analises else "Ainda não há análises" }}</h2>
+  <p class="texto-suave">A lista precisa de uma análise com previsão: pelo menos 30 cancelamentos e 30 clientes que ficaram no histórico.</p>
+  <a class="botao" href="/importar">Importar dados</a>
+</section>
+{% else %}
+<p>Ordem: <strong>receita em risco</strong>, que é a receita mensal do cliente vezes o risco de ele cancelar em 60 dias.
+  Entram os {{ por_semana }} maiores que ainda não foram contatados. Os contatados ficam separados, abaixo,
+  e os resolvidos saem da lista.</p>
+{% include "_origem.html" %}
+{% if analise.relatorio.aviso %}<p class="aviso" role="note">{{ analise.relatorio.aviso }}</p>{% endif %}
+
+<h2>Para contatar ({{ contatar|length }})</h2>
+{% if contatar %}
+<ol class="problemas">
+  {% for c in contatar %}{{ cliente(c, false) }}{% endfor %}
+</ol>
+{% if demais %}<p class="texto-suave">Há mais {{ inteiro(demais) }} sem contato, com receita em risco menor, na lista completa.</p>{% endif %}
+{% else %}
+<p>Ninguém pendente: todos os clientes com receita em risco já foram contatados ou resolvidos.</p>
+{% endif %}
+
+{% if contatados %}
+<h2>Já contatados ({{ inteiro(total_contatados) }})</h2>
+<ol class="problemas">
+  {% for c in contatados %}{{ cliente(c, true) }}{% endfor %}
+</ol>
+{% if total_contatados > contatados|length %}<p class="texto-suave">Mostrando os {{ contatados|length }} de maior receita em risco.</p>{% endif %}
+{% endif %}
+{% if resolvidos %}
+<p class="texto-suave">{{ inteiro(resolvidos) }} resolvido{{ "s" if resolvidos != 1 }} fora da lista.
+  Para trazer alguém de volta, mude a situação em <a href="/clientes?analise={{ analise.id }}">Clientes em risco</a>.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

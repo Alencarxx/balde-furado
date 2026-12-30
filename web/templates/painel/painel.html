@@ -39,6 +39,7 @@
 {% set historico = relatorio.historico %}
 {% set previsao = relatorio.previsao %}
 
+{% include "_origem.html" %}
 {% if relatorio.aviso %}<p class="aviso" role="note">{{ relatorio.aviso }}</p>{% endif %}
 
 <section class="grade indicadores" aria-label="Indicadores">

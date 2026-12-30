@@ -1,0 +1,5 @@
+/* Colar células e a lista da semana. O resto usa estilo.css. */
+.colar { margin-bottom: 1rem; }
+.colar summary { cursor: pointer; font-size: .9rem; font-weight: 600; margin-bottom: .5rem; }
+.colar textarea { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+.cabecalho h3 { margin: 0; }

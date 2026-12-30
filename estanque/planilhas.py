@@ -178,6 +178,30 @@ def abrir_planilha(nome: str, conteudo: bytes, conhecidos=NOMES_CONHECIDOS) -> P
     return planilha
 
 
+def abrir_colado(texto: str, conhecidos=NOMES_CONHECIDOS) -> Planilha:
+    """Células copiadas do Excel ou do Google Planilhas (colunas separadas por tabulação).
+
+    A linha 1 é a primeira linha colada. Como `abrir_planilha`, nunca lança.
+    """
+    planilha = Planilha()
+    try:
+        if "\x00" in texto:
+            raise _Parar("colado_ilegivel")
+        if not texto.strip():
+            raise _Parar("arquivo_vazio")
+        if "\t" not in texto:
+            raise _Parar("colado_sem_colunas")
+        leitor = csv.reader(io.StringIO(texto, newline=""), delimiter="\t", strict=True)
+        try:
+            linhas = _juntar(leitor)
+        except csv.Error as erro:
+            raise _Parar("colado_aspas", numero=leitor.line_num) from erro
+        _montar(planilha, linhas, conhecidos)
+    except _Parar as parada:
+        planilha.problemas.append(problema(parada.codigo, **parada.dados))
+    return planilha
+
+
 def _montar(planilha: Planilha, linhas, conhecidos) -> None:
     """Separa o cabeçalho das linhas de clientes."""
     if not linhas:

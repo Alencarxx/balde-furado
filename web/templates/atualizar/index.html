@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_colar.html" import campo_colado %}
+{% block titulo %}Atualizar clientes | Estanque{% endblock %}
+{% block conteudo %}
+<link rel="stylesheet" href="/static/entradas.css">
+<div class="cabecalho"><h1>Atualizar clientes atuais</h1></div>
+{% if not modelo or not modelo.utilizavel %}
+{% if erro %}<div class="aviso aviso-erro" role="alert"><strong>{{ erro }}</strong></div>{% endif %}
+<section class="cartao">
+  {% if not modelo %}
+  <h2>Ainda não há um modelo</h2>
+  <p>Para atualizar só os clientes atuais, é preciso ter antes uma análise com previsão: ela exige um histórico
+    com pelo menos 30 clientes que cancelaram e 30 que ficaram.</p>
+  {% else %}
+  <h2>Sua análise não guardou o modelo</h2>
+  <p>A última análise com previsão (de {{ modelo.data }}) foi feita antes desta função.</p>
+  {% endif %}
+  <p><strong>O que fazer:</strong> em Importar dados, envie o histórico e os clientes atuais uma vez.
+    Depois disso, volte aqui e envie só os atuais.</p>
+  <a class="botao" href="/importar">Importar dados</a>
+</section>
+{% else %}
+<form id="envio" method="post" action="/atualizar" enctype="multipart/form-data" data-max-mb="{{ max_corpo_mb }}">
+  <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+  <section class="cartao">
+    <h2>Envie só os clientes de hoje</h2>
+    <p>O Estanque usa o modelo da sua última análise com previsão e calcula o risco destes clientes.
+      O histórico não precisa ser reenviado: o diagnóstico dele continua o da análise de origem.</p>
+    {% include "_modelo.html" %}
+    <p class="texto-suave">Excel (.xlsx), CSV ou células copiadas, com as mesmas colunas do
+      <a href="/modelos/atuais.xlsx">modelo de clientes atuais</a>. Até {{ max_linhas }} clientes e {{ max_corpo_mb }} MB.</p>
+    <label class="campo">Clientes atuais
+      <input type="file" name="atuais" accept=".csv,.xlsx">
+    </label>
+    {{ campo_colado("atuais", "Clientes atuais") }}
+    <div class="acoes">
+      <button class="botao" type="submit" formaction="/atualizar/verificar">Verificar clientes</button>
+      <button class="botao-secundario" type="submit">Gerar análise atualizada</button>
+    </div>
+    <p id="andamento" class="texto-suave" role="status"></p>
+  </section>
+  <div id="resultado" tabindex="-1">
+    {% include "atualizar/_resultado.html" %}
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/importar.js"></script>{% endblock %}

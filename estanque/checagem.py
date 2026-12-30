@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 from estanque.alertas import alertas_cruzados, alertas_do_arquivo
 from estanque.modelo import MINIMO_POR_CLASSE, separar_no_tempo
-from estanque.planilhas import Planilha, abrir_planilha
+from estanque.planilhas import Planilha, abrir_colado, abrir_planilha
 from estanque.regras import (CONVERSOES, ERRO, Problema, Verificacao, colunas_de, problema,
                              verificar_tabela)
 
@@ -18,6 +18,7 @@ class Arquivo:
     planilha: Planilha
     verificacao: Verificacao | None = None
     problemas: list[Problema] = field(default_factory=list)
+    colado: bool = False  # veio de células coladas: a linha 1 é a primeira colada
 
     @property
     def titulo(self) -> str:
@@ -64,9 +65,11 @@ def _mapa_valido(escolhas: dict, cabecalho: list[str], historico: bool) -> dict 
     return mapa
 
 
-def checar_arquivo(chave: str, nome: str, conteudo: bytes, escolhas: dict | None = None) -> Arquivo:
-    planilha = abrir_planilha(nome, conteudo)
-    arquivo = Arquivo(chave, planilha, problemas=list(planilha.problemas))
+def checar_arquivo(chave: str, nome: str, conteudo: bytes | str, escolhas: dict | None = None) -> Arquivo:
+    """`conteudo` em bytes é um arquivo; em str, células copiadas e coladas."""
+    planilha = abrir_colado(conteudo) if isinstance(conteudo, str) else abrir_planilha(nome, conteudo)
+    arquivo = Arquivo(chave, planilha, problemas=list(planilha.problemas),
+                      colado=isinstance(conteudo, str))
     if planilha.legivel:
         historico = chave == "historico"
         mapa = _mapa_valido(escolhas or {}, planilha.cabecalho, historico)
@@ -81,7 +84,7 @@ def checar_arquivo(chave: str, nome: str, conteudo: bytes, escolhas: dict | None
     return arquivo
 
 
-def checar(envios: dict[str, tuple[str, bytes] | None], escolhas: dict | None = None) -> Checagem:
+def checar(envios: dict[str, tuple[str, bytes | str] | None], escolhas: dict | None = None) -> Checagem:
     """`envios` é {"historico": (nome, conteúdo) ou None, "atuais": ...}."""
     escolhas = escolhas or {}
     arquivos = {chave: checar_arquivo(chave, *envios[chave], escolhas.get(chave))

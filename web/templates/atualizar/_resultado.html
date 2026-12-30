@@ -1,0 +1,27 @@
+{% if erro %}
+<div class="aviso aviso-erro" role="alert"><strong>{{ erro }}</strong>
+  {% if recarregada %} Depois de corrigir, selecione o arquivo ou cole as células novamente.{% endif %}</div>
+{% endif %}
+{% if confirmar %}
+<div class="aviso" role="alert"><strong>Antes de analisar, confira como alguns valores foram lidos.</strong>
+  Se estiver certo, escolha “Gerar análise atualizada” no fim deste resultado.</div>
+{% endif %}
+{% if relatorio %}
+{% set r = relatorio %}
+{% if r.erros %}
+<p class="aviso aviso-erro">{{ inteiro(r.erros) }} problema{{ "s impedem" if r.erros != 1 else " impede" }} a análise.
+  Corrija na planilha, escolha o arquivo ou cole de novo e verifique outra vez.</p>
+{% else %}
+<p class="aviso aviso-ok">Nada impede a análise destes clientes.</p>
+{% endif %}
+{% set destino_marcada = "/atualizar/marcada" %}
+{% set destino_verificar = "/atualizar/verificar" %}
+{% include "importar/_arquivos.html" %}
+{% if r.confirmado %}<input type="hidden" name="mapa_confirmado" value="1">{% endif %}
+{% if not r.erros %}
+<div class="cartao acoes-finais">
+  <p>Nem a planilha nem o texto colado são guardados.</p>
+  <button class="botao" type="submit" formaction="/atualizar" name="ciente" value="1">Gerar análise atualizada</button>
+</div>
+{% endif %}
+{% endif %}

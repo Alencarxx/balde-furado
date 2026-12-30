@@ -13,6 +13,7 @@
     <button class="botao" id="imprimir">Imprimir / salvar em PDF</button>
   </div>
 </div>
+{% include "_origem.html" %}
 <section class="cartao">
   <h2>Resumo</h2>
   <p>{{ inteiro(relatorio.atuais.clientes) }} clientes atuais geram {{ relatorio.atuais.mrr|reais }} por mês.

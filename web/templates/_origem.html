@@ -1,0 +1,10 @@
+{# Nas análises: de onde vêm o diagnóstico e o modelo, e se ele está velho. #}
+{% if modelo and modelo.atualizada %}
+<p class="aviso" role="note">Esta análise atualizou só os clientes atuais. O diagnóstico do histórico
+  (taxa de cancelamento, tempo de casa e confiança na previsão) e o modelo são os da análise de origem,
+  número {{ modelo.analise_id }}, de {{ modelo.data }}.</p>
+{% endif %}
+{% if modelo and modelo.velho %}
+<p class="aviso" role="note">O modelo desta análise foi treinado em {{ modelo.data }}, há {{ modelo.dias }} dias.
+  Passou de {{ modelo.prazo }} dias: reenvie o histórico em <a href="/importar">Importar dados</a>.</p>
+{% endif %}

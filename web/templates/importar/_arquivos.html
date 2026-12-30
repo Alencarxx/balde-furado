@@ -1,0 +1,52 @@
+{# Problemas e correspondência de colunas de cada tabela. Usado em Importar e em Atualizar. #}
+{% from "_problemas.html" import lista %}
+{% for a in r.arquivos %}
+<section class="cartao" aria-label="{{ a.titulo }}">
+  <div class="cabecalho">
+    <h2>{{ a.titulo }}</h2>
+    {% if a.marcavel %}
+    <button class="botao-secundario" type="submit" formaction="{{ destino_marcada }}" name="arquivo_marcado"
+            value="{{ a.chave }}" formnovalidate data-baixar>Baixar planilha com os problemas marcados</button>
+    {% endif %}
+  </div>
+  {% if a.colado %}
+  <p class="texto-suave">Lido das células coladas: a linha 1 é a primeira que você colou.</p>
+  {% endif %}
+  {% if not a.erros and not a.atencoes %}
+  <p>Nenhum problema encontrado{% if a.linhas is not none %} nas {{ inteiro(a.linhas) }} linhas{% endif %}.</p>
+  {% endif %}
+  {% for parte in a.partes %}{{ lista(parte) }}{% endfor %}
+
+  {% if a.colunas %}
+  <details class="correspondencia" {% if a.colunas.abrir %}open{% endif %}>
+    <summary>Correspondência de colunas</summary>
+    <p class="texto-suave">À esquerda, o que o Estanque espera; no meio, a coluna da sua planilha.
+      Só o nome igual é usado sozinho: as sugestões valem depois que você confirmar.</p>
+    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Correspondência de colunas: {{ a.titulo }}">
+      <table class="tabela">
+        <thead><tr><th scope="col">Estanque</th><th scope="col">Sua planilha</th><th scope="col">Como foi reconhecida</th><th scope="col">Exemplo</th></tr></thead>
+        <tbody>
+          {% for c in a.colunas.linhas %}
+          <tr {% if c.pendente %}class="pendente"{% endif %}>
+            <td><code>{{ c.coluna }}</code>{% if not c.obrigatoria %} <span class="texto-suave">(opcional)</span>{% endif %}</td>
+            <td>
+              <select name="mapa_{{ a.chave }}_{{ c.coluna }}" aria-label="Coluna da sua planilha para {{ c.coluna }}">
+                <option value="">— não tenho essa coluna —</option>
+                {% for posicao, nome, rotulo in a.colunas.opcoes %}
+                <option value="{{ posicao }}:{{ nome }}" {% if posicao == c.escolhida %}selected{% endif %}>{{ rotulo }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>{{ c.como }}</td>
+            <td>{{ c.exemplo }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button class="botao-secundario" type="submit" formaction="{{ destino_verificar }}" name="mapa_confirmado" value="1">Usar estas colunas e verificar de novo</button>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+

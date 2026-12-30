@@ -21,13 +21,25 @@ Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 |---|---|---|
 | M1 | Nova logo, ícone e cores | Aparece no login, no menu, na aba do navegador, no relatório e na demonstração |
 
+## Em construção: conta, menu e novas entradas
+
+| # | Item | O usuário ganha |
+|---|---|---|
+| C1 | Área de configurações: nome, e-mail, senha e sessões | Controla a própria conta |
+| C2 | Tema claro, escuro ou do computador | Usa como preferir |
+| C3 | Administrador vê e atualiza os dados dos usuários | Resolve problemas de acesso sem ver senha |
+| C4 | Menu que recolhe e expande | Mais espaço para as tabelas |
+| N1 | Colar células do Excel ou do Google Planilhas | Envia sem salvar arquivo |
+| N2 | Atualizar só os clientes atuais, sem reenviar o histórico | Rotina mensal bem mais curta |
+| N3 | Simular um cliente por formulário | Testa uma conta e vê o que muda o risco |
+| A3 | Lista "quem atender esta semana" | Começa o dia pelo que vale mais |
+
 ## 3. Agir sobre o risco (Próximo)
 
 | # | Item | O cliente ganha |
 |---|---|---|
 | A1 | Motivo com números do cliente ("acessos caíram 60%") | Sabe o que dizer na ligação |
 | A2 | Responsável, prazo e histórico de contatos por cliente | O time não esquece nem duplica contato |
-| A3 | Lista "quem atender esta semana" | Começa o dia pelo que vale mais |
 | A4 | Receita preservada: contatados que ficaram, comparados com os não contatados | Prova o retorno, com o aviso de que comparação sem sorteio não demonstra causa |
 | A5 | Resumo semanal por e-mail | Volta ao sistema sem precisar lembrar |
 

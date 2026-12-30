@@ -1,0 +1,116 @@
+/* Convite para o piloto (/piloto). Cores, botões e cartões vêm de estilo.css. */
+:root { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
+
+.piloto-topo, .piloto { max-width: 66rem; margin-inline: auto; }
+.piloto-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1rem 1rem 0;
+}
+.piloto-topo nav { display: flex; align-items: center; gap: 1rem; }
+
+.piloto > section { margin-bottom: 3.5rem; scroll-margin-top: 1rem; }
+.piloto h2 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
+.piloto h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.piloto h4 { margin: 0; font-size: 1rem; }
+.piloto ul:not(.quadros) { padding-left: 1.2rem; }
+.piloto ul:not(.quadros) > li + li { margin-top: .4rem; }
+
+.heroi {
+  padding: clamp(1.5rem, 6vw, 3.5rem) clamp(1.25rem, 5vw, 3rem);
+  background: var(--destaque);
+  border-radius: 16px;
+  /* A água da marca, parada dentro do reservatório. */
+  border-bottom: 6px solid var(--azul);
+}
+.heroi h1 {
+  max-width: 20ch;
+  font-size: clamp(2rem, 6.5vw, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.heroi h1 span { color: var(--acao); }
+.heroi .chamada { max-width: 40rem; font-size: clamp(1.05rem, 2.5vw, 1.2rem); }
+.heroi .acoes { margin: 1.5rem 0 1rem; }
+.heroi > div > :last-child { max-width: 40rem; margin-bottom: 0; }
+.resumo { margin: 1.5rem 0 0; }
+.resumo img { display: none; }
+.resumo dl { margin: 0; }
+.resumo dt { color: var(--texto-suave); font-size: .85rem; }
+.resumo dd { margin: 0 0 .75rem; font-size: 1.1rem; font-weight: 600; }
+.resumo dd:last-child { margin-bottom: 0; }
+@media (min-width: 60rem) {
+  .heroi { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 3rem; align-items: center; }
+  .resumo { margin: 0; padding: 1.5rem; }
+  .resumo img { display: block; margin-bottom: 1.25rem; }
+}
+.selo { font-weight: 600; color: var(--acao); }
+
+.quadros, .passos-piloto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quadros { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+.quadros > li, .passos-piloto > li { margin: 0; }
+.passos-piloto { counter-reset: passo; }
+.passos-piloto > li { counter-increment: passo; }
+.passos-piloto > li::before {
+  content: counter(passo);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: .75rem;
+  border-radius: 50%;
+  background: var(--acao);
+  color: var(--sobre-acao);
+  font-weight: 700;
+}
+
+.tela-exemplo {
+  margin: 1rem 0 0;
+  padding: clamp(.75rem, 3vw, 1.5rem);
+  border: 1px solid var(--eixo);
+  border-radius: 14px;
+}
+.rotulo-ficticio {
+  padding: .5rem .75rem;
+  border: 1px solid var(--atencao);
+  border-radius: 6px;
+  background: var(--superficie);
+  text-align: center;
+}
+.tela-exemplo .indicador h3 { font-size: .9rem; color: var(--texto-suave); }
+.tela-exemplo .problemas li { margin: 0; }
+.tela-exemplo .cabecalho { margin-bottom: .5rem; }
+
+.cartao.destaque { background: var(--destaque); border-color: var(--azul); }
+
+.perguntas details {
+  margin-bottom: .5rem;
+  padding: .75rem 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+}
+.perguntas summary { cursor: pointer; font-weight: 600; }
+.perguntas p { margin: .5rem 0 0; }
+
+.interesse { max-width: 40rem; margin-inline: auto; padding: clamp(1.25rem, 4vw, 2rem); }
+.interesse form .botao { width: 100%; }
+.consentimento { display: flex; align-items: flex-start; gap: .65rem; margin-bottom: .75rem; font-weight: 400; }
+.consentimento input { flex: none; width: 1.15rem; height: 1.15rem; margin: .15rem 0 0; }
+.miudo { font-size: .82rem; }
+/* Fora da tela, e não escondida: há robôs que pulam campos com display none. */
+.armadilha { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+.piloto-rodape { padding-top: 1rem; border-top: 1px solid var(--linha); text-align: center; }

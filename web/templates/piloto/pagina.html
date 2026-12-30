@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{#- Página pública de convite. Ao mudar o texto do consentimento, mude piloto.TERMO. #}
+{% set descricao_curta = "Veja quais clientes podem cancelar antes de o pedido chegar. Procuramos uma empresa de software por assinatura para testar o Estanque por 60 dias, sem custo." %}
+{% set titulo_curto = "Teste o Estanque por 60 dias, sem custo" %}
+{% block titulo %}{{ titulo_curto }} · Estanque{% endblock %}
+
+{% block cabeca %}
+  <meta name="description" content="{{ descricao_curta }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Estanque">
+  <meta property="og:title" content="{{ titulo_curto }}">
+  <meta property="og:description" content="{{ descricao_curta }}">
+  {% if base %}
+  <meta property="og:url" content="{{ base }}/piloto">
+  <meta property="og:image" content="{{ base }}/static/piloto-capa.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Estanque: seu cliente pode estar de saída. Você saberia antes?">
+  <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+  <link rel="stylesheet" href="/static/piloto.css">
+{% endblock %}
+
+{% block topo %}
+<header class="piloto-topo">
+  <a href="/piloto">{% include "_marca.html" %}</a>
+  <nav aria-label="Principal">
+    <a href="/demonstracao">Demonstração</a>
+    <a class="botao-secundario" href="/entrar">Entrar</a>
+  </nav>
+</header>
+{% endblock %}
+
+{% block conteudo %}
+<div class="piloto">
+
+<section class="heroi" aria-labelledby="titulo">
+  <div>
+  <p class="selo">Piloto gratuito para software por assinatura</p>
+  <h1 id="titulo">Seu cliente pode estar de saída. <span>Você saberia antes?</span></h1>
+  <p class="chamada">Muitas vezes a empresa só percebe quando o pedido de cancelamento chega. O Estanque olha o uso, o suporte, o pagamento e a satisfação que você já registra e mostra quem vale a pena atender primeiro.</p>
+  <div class="acoes">
+    <a class="botao" href="#interesse">Quero participar do piloto</a>
+    <a class="botao-secundario" href="/demonstracao">Ver a demonstração</a>
+  </div>
+  <p class="texto-suave">Somos um produto em fase inicial e ainda não temos clientes. Procuramos a primeira empresa para testar por 60 dias, sem custo, em troca de um retorno sincero.</p>
+  </div>
+  <aside class="cartao resumo" aria-label="O piloto em resumo">
+    <img src="/static/icone.svg" alt="" width="56" height="56">
+    <dl>
+      <dt>Duração</dt><dd>60 dias</dd>
+      <dt>Custo</dt><dd>Nenhum</dd>
+      <dt>Para quem</dt><dd>Software por assinatura com histórico de cancelamentos</dd>
+      <dt>Seus dados</dt><dd>Só depois de um acordo de tratamento</dd>
+    </dl>
+  </aside>
+</section>
+
+<section aria-labelledby="o-que-faz">
+  <h2 id="o-que-faz">O que o Estanque faz</h2>
+  <ul class="quadros">
+    <li class="cartao">
+      <h3>Aponta quem está em risco</h3>
+      <p>Estima o risco de cada cliente cancelar nos próximos 60 dias e quanta receita mensal está em jogo. É uma estimativa, não uma certeza.</p>
+    </li>
+    <li class="cartao">
+      <h3>Mostra o sinal, com números</h3>
+      <p>Por exemplo: acessos em queda, licenças sem uso, faturas atrasadas, chamados abertos. O sinal orienta a conversa; a causa se confirma falando com o cliente.</p>
+    </li>
+    <li class="cartao">
+      <h3>Sugere o próximo passo</h3>
+      <p>Cada cliente da lista vem com uma ação sugerida, como retomar o uso, concluir a implantação ou verificar a cobrança.</p>
+    </li>
+    <li class="cartao">
+      <h3>Ajuda o time a não esquecer</h3>
+      <p>Responsável, prazo e histórico de contatos por cliente, para ninguém ficar sem retorno nem ser procurado duas vezes.</p>
+    </li>
+  </ul>
+</section>
+
+<section aria-labelledby="como-funciona">
+  <h2 id="como-funciona">Como funciona em 3 passos</h2>
+  <ol class="passos-piloto">
+    <li class="cartao">
+      <h3>Planilha</h3>
+      <p>Você envia duas tabelas, em Excel ou CSV: o histórico de clientes e os clientes atuais. Há modelo pronto para preencher, e não é preciso instalar nada.</p>
+    </li>
+    <li class="cartao">
+      <h3>Verificação</h3>
+      <p>Antes de analisar, o Estanque mostra os problemas de uma vez, com linha, coluna e como corrigir, e diz o que já dá para entregar com os seus dados.</p>
+    </li>
+    <li class="cartao">
+      <h3>Lista de quem atender</h3>
+      <p>Você recebe os clientes em ordem de receita em risco, com o motivo e a ação sugerida. O time liga, registra o contato e acompanha.</p>
+    </li>
+  </ol>
+</section>
+
+<section aria-labelledby="na-tela">
+  <h2 id="na-tela">O que vem na tela</h2>
+  <p>Um painel com a receita em risco, a lista “Quem atender esta semana”, a página de cada cliente e um relatório para a diretoria.</p>
+  <figure class="tela-exemplo">
+    <p class="rotulo-ficticio"><strong>Exemplo com dados fictícios.</strong> Empresa, códigos e valores foram inventados.</p>
+    <div class="grade indicadores">
+      <div class="cartao indicador"><h3>Receita mensal</h3><p class="valor">{{ 412300|reais }}</p><p class="texto-suave">dos clientes atuais</p></div>
+      <div class="cartao indicador"><h3>Receita em risco</h3><p class="valor">{{ 38900|reais }}</p><p class="texto-suave">por mês, segundo a previsão</p></div>
+      <div class="cartao indicador"><h3>Clientes atuais</h3><p class="valor">{{ inteiro(300) }}</p><p class="texto-suave">na última lista analisada</p></div>
+    </div>
+    <h3>Quem atender esta semana</h3>
+    <ol class="problemas">
+      {% for c in exemplo %}
+      <li class="cartao">
+        <div class="cabecalho">
+          <h4>{{ c.codigo }}</h4>
+          <p><strong>{{ c.mrr_em_risco|reais }}</strong> em risco por mês
+            <span class="texto-suave">· risco de {{ (c.risco * 100)|round|int }}% sobre {{ c.mrr|reais }}</span></p>
+        </div>
+        <p><span class="etiqueta">{{ c.furo }}</span></p>
+        <p class="texto-suave">{{ c.motivo }}</p>
+        <p><strong>O que fazer:</strong> {{ c.acao }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    <figcaption class="texto-suave">Na <a href="/demonstracao">demonstração</a> você navega pelo painel completo, também com dados fictícios e sem cadastro.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="proposta">
+  <h2 id="proposta">A proposta do piloto</h2>
+  <div class="grade dupla">
+    <div class="cartao destaque">
+      <h3>60 dias, sem custo</h3>
+      <p>Você usa o Estanque com os dados da sua empresa. Em troca, conta para nós o que ajudou, o que atrapalhou e o que faltou.</p>
+      <p>Nada sobre a sua empresa é divulgado sem a sua autorização por escrito.</p>
+    </div>
+    <div class="cartao">
+      <h3>O que a sua empresa precisa fornecer</h3>
+      <ul>
+        <li><strong>Histórico:</strong> uma linha por cliente, com a situação dele numa data e se cancelou nos 60 dias seguintes. Precisa ter pelo menos <strong>{{ minimo }} que cancelaram e {{ minimo }} que ficaram</strong>.</li>
+        <li><strong>Clientes atuais:</strong> uma linha por conta ativa, com as informações de hoje.</li>
+        <li>Alguém que consiga exportar esses dados e alguém que fale com os clientes da lista.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cartao">
+    <h3>As informações de cada cliente</h3>
+    <p>Um código no lugar do nome, tempo de casa, receita mensal, licenças contratadas, usuários ativos, acessos dos últimos 30 dias e dos 30 anteriores, funcionalidades usadas, se a implantação foi concluída, chamados em 90 dias e em aberto, faturas atrasadas e a nota de satisfação (NPS).</p>
+    <p>Todas as colunas são obrigatórias; só a nota de satisfação pode ficar em branco em quem não respondeu. Com menos de {{ minimo }} de cada grupo no histórico, o Estanque entrega só o diagnóstico do passado, sem previsão por cliente.</p>
+    <p><strong>Dados reais só são enviados depois de um acordo de tratamento de dados.</strong> Não envie nome, e-mail, CPF, CNPJ ou telefone dos seus clientes: use um código, e a tabela que liga o código ao cliente fica só com você.</p>
+  </div>
+</section>
+
+<section aria-labelledby="perguntas">
+  <h2 id="perguntas">Perguntas frequentes</h2>
+  <div class="perguntas">
+    <details>
+      <summary>Custa alguma coisa?</summary>
+      <p>Não. Os 60 dias do piloto são sem custo e o sistema não faz cobrança. Se quiser continuar depois, a gente conversa antes.</p>
+    </details>
+    <details>
+      <summary>O Estanque acerta quem vai cancelar?</summary>
+      <p>Não há garantia. O painel mostra o teste feito no seu próprio histórico, comparado com uma regra simples (acessos que caíram pela metade ou fatura atrasada). Se o modelo não for melhor que ela nos seus dados, você vai ver.</p>
+    </details>
+    <details>
+      <summary>Em 60 dias dá para saber se funcionou?</summary>
+      <p>Depende do tamanho da carteira. Para o Estanque dizer se a previsão funcionou, é preciso que pelo menos {{ minimo_concluir }} clientes tenham cancelado e {{ minimo_concluir }} tenham ficado. Com menos que isso, o que se tem é um indício.</p>
+    </details>
+    <details>
+      <summary>Preciso integrar com algum sistema?</summary>
+      <p>Não. Tudo funciona com planilhas, pelo navegador. Há também uma API para quem preferir enviar os dados por programa. Cada arquivo aceita até {{ max_linhas }} clientes, e cada envio, até {{ max_corpo_mb }} MB.</p>
+    </details>
+    <details>
+      <summary>O que acontece com as minhas planilhas?</summary>
+      <p>Elas são lidas para a análise e não ficam gravadas. O resultado salvo traz os códigos dos clientes, receita, risco, os números que explicam o motivo e a ação sugerida, além dos contatos que o seu time registrar. O que acontece com tudo isso no fim do piloto fica escrito no acordo de tratamento de dados.</p>
+    </details>
+    <details>
+      <summary>Vocês têm certificação de segurança?</summary>
+      <p>Não, e o sistema não passou por auditoria externa. Hoje há login com senha e cada empresa vê só os próprios dados. Se a sua empresa exige certificação, é melhor esperar.</p>
+    </details>
+  </div>
+</section>
+
+<section class="cartao interesse" id="interesse" aria-labelledby="titulo-interesse">
+  {% if enviado %}
+  <h2 id="titulo-interesse">Recebemos o seu contato</h2>
+  <p class="aviso aviso-ok" role="status">Obrigado! Vamos responder no e-mail que você informou. Não enviamos confirmação automática.</p>
+  <p>Enquanto isso, você pode <a href="/demonstracao">ver a demonstração</a>.</p>
+  {% else %}
+  <h2 id="titulo-interesse">Quero participar do piloto</h2>
+  <p>Preencha e entramos em contato por e-mail. <strong>Ninguém precisa enviar dados de clientes por aqui</strong>: o envio de dados reais só acontece depois de um acordo de tratamento de dados.</p>
+  {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+  <form method="post" action="/piloto#interesse">
+    <label class="campo">Seu nome
+      <input type="text" name="nome" maxlength="{{ max_nome }}" value="{{ digitado.nome }}" autocomplete="name" required></label>
+    <label class="campo">Empresa
+      <input type="text" name="empresa" maxlength="{{ max_nome }}" value="{{ digitado.empresa }}" autocomplete="organization" required></label>
+    <label class="campo">E-mail de trabalho
+      <input type="email" name="email" maxlength="{{ max_email }}" value="{{ digitado.email }}" autocomplete="email" required></label>
+    <label class="campo">Quantos clientes, mais ou menos? (opcional)
+      <select name="faixa">
+        <option value="">Prefiro não informar</option>
+        {% for chave, nome in faixas.items() %}<option value="{{ chave }}"{% if digitado.faixa == chave %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select></label>
+    <label class="campo">Mensagem (opcional)
+      <textarea name="mensagem" maxlength="{{ max_mensagem }}" aria-describedby="aviso-mensagem">{{ digitado.mensagem }}</textarea>
+      <small class="texto-suave" id="aviso-mensagem">Até {{ max_mensagem }} caracteres. Não cole senhas nem dados de clientes.</small></label>
+    <div class="armadilha" aria-hidden="true">
+      <label>Deixe este campo em branco
+        <input type="text" name="nao_preencher" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <label class="consentimento">
+      <input type="checkbox" name="consentimento" value="sim" required{% if digitado.consentimento == "sim" %} checked{% endif %}>
+      <span>Autorizo guardar meu nome, empresa, e-mail, faixa de clientes e mensagem, para contato sobre o piloto, por até 12 meses. Para pedir a exclusão antes disso, envio este mesmo formulário e escrevo o pedido na mensagem.</span>
+    </label>
+    <p class="texto-suave miudo">Contra envios repetidos, guardamos por pouco tempo um código derivado do seu endereço de rede, e não o endereço.</p>
+    <button class="botao">Enviar</button>
+  </form>
+  {% endif %}
+</section>
+
+<footer class="piloto-rodape texto-suave">
+  <p>Estanque · produto em fase inicial · <a href="/demonstracao">Demonstração</a> · <a href="/entrar">Entrar</a></p>
+</footer>
+</div>
+{% endblock %}

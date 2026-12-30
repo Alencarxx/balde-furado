@@ -1,7 +1,7 @@
 """Página inicial da administração: só contagens e a auditoria, nunca o conteúdo das análises."""
 from fastapi import APIRouter, Depends, Request
 
-from web import correio, sms
+from web import correio, piloto, sms
 from web.banco import banco
 from web.paginas import pagina
 from web.recuperacao import contar_codigos
@@ -19,6 +19,7 @@ def _contar(con, sql: str) -> int:
 
 @rotas.get("")
 def inicio(request: Request, admin=Depends(exigir_admin), con=Depends(banco)):
+    piloto.apagar_vencidos(con)
     resumo = {
         "empresas_ativas": _contar(con, "SELECT COUNT(*) FROM empresas WHERE ativa = 1"),
         "empresas_desativadas": _contar(con, "SELECT COUNT(*) FROM empresas WHERE ativa = 0"),
@@ -29,6 +30,7 @@ def inicio(request: Request, admin=Depends(exigir_admin), con=Depends(banco)):
         "administradores": _contar(con, "SELECT COUNT(*) FROM usuarios WHERE papel = 'admin' AND ativo = 1"),
         "chamados_abertos": _contar(con, "SELECT COUNT(*) FROM chamados WHERE situacao <> 'resolvido'"),
         "chamados_novos": _contar(con, "SELECT COUNT(*) FROM chamados WHERE novo_para_admin = 1"),
+        "interessados_novos": piloto.contar(con, "novo"),
     }
     linhas = con.execute(
         """SELECT a.quando, a.acao, u.email AS autor, e.nome AS empresa

@@ -30,6 +30,11 @@
     <p class="valor">{{ inteiro(resumo.chamados_abertos) }}</p>
     <p class="texto-suave">{{ inteiro(resumo.chamados_novos) }} com novidade · <a href="/admin/chamados">ver a fila</a></p>
   </div>
+  <div class="cartao indicador">
+    <h2>Novos interessados no piloto</h2>
+    <p class="valor">{{ inteiro(resumo.interessados_novos) }}</p>
+    <p class="texto-suave"><a href="/admin/interessados">ver interessados</a> · <a href="/piloto">ver a página</a></p>
+  </div>
 </section>
 
 <section class="cartao" aria-labelledby="titulo-acesso">

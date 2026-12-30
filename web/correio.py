@@ -27,6 +27,14 @@ def _endereco_publico(valor: str) -> str | None:
     return valor
 
 
+def endereco_do_site() -> str | None:
+    """Para links de divulgação: ESTANQUE_URL ou, na Vercel, o endereço de produção."""
+    if valor := _endereco_publico(os.getenv("ESTANQUE_URL", "")):
+        return valor
+    producao = os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+    return _endereco_publico(f"https://{producao}") if producao else None
+
+
 VARIAVEIS = {"host": "SMTP_HOST", "usuario": "SMTP_USUARIO", "senha": "SMTP_SENHA",
              "remetente": "SMTP_REMETENTE", "url": "ESTANQUE_URL"}
 

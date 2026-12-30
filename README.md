@@ -70,6 +70,7 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 - **Área do administrador:** faixa “Administração” e cor própria em todas as telas, e uma página inicial (`/admin/inicio`) com empresas, usuários, chamados, recuperação de acesso e auditoria.
 - **Central de ajuda** (`/ajuda`): manual do usuário, manual do administrador (só para ele), busca e artigos próprios em texto simples. Os manuais ficam em `web/artigos/`; ao mudar uma tela, atualize o artigo dela.
 - **Suporte** (`/suporte`): chamados por empresa, com fila, notas internas, situação e prioridade para o administrador. Com o e-mail ligado, há aviso de novidade, sem o texto do chamado.
+- **Convite para o piloto** (`/piloto`, sem login): a proposta de 60 dias e o formulário de interesse; os contatos aparecem em **Interessados no piloto**, na administração. Veja [docs/piloto.md](docs/piloto.md).
 - **Mostrar a senha:** botão em todos os campos de senha.
 - **E-mail e SMS** (menu do administrador): o que está ligado, teste de envio e link de nova senha por usuário.
 - **Recuperar o acesso:** códigos de recuperação, SMS pela Twilio (conta paga; desligado sem configuração) e o terminal. Veja [docs/recuperar-acesso.md](docs/recuperar-acesso.md).

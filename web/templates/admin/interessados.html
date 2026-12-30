@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}Interessados no piloto · Estanque{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Interessados no piloto</h1>
+    <p class="texto-suave">{{ inteiro(novos) }} novo{{ "s" if novos != 1 }}. Quem preencheu o formulário da <a href="/piloto">página do piloto</a>.
+      Os registros são apagados sozinhos depois de 12 meses.</p>
+  </div>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<div class="coluna">
+  {% for i in interessados %}
+  <section class="cartao" aria-labelledby="interessado-{{ i.id }}">
+    <div class="cabecalho">
+      <h2 class="codigo-cliente" id="interessado-{{ i.id }}">{{ i.empresa }}</h2>
+      <span class="etiqueta">{{ situacoes[i.situacao] }}</span>
+    </div>
+    <dl class="ficha">
+      <div class="codigo-cliente"><dt>Nome</dt><dd>{{ i.nome }}</dd></div>
+      <div class="codigo-cliente"><dt>E-mail</dt><dd><a href="mailto:{{ i.email|urlencode }}">{{ i.email }}</a></dd></div>
+      <div><dt>Clientes</dt><dd>{{ faixas.get(i.faixa, "Não informado") }}</dd></div>
+      <div><dt>Recebido em</dt><dd>{{ i.criado_em }}</dd></div>
+    </dl>
+    {% if i.mensagem %}
+    <ul class="linha-do-tempo"><li><p class="nota">{{ i.mensagem }}</p></li></ul>
+    {% endif %}
+    <form class="seletor" method="post" action="/admin/interessados/{{ i.id }}/situacao">
+      <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+      <label for="situacao-{{ i.id }}">Situação</label>
+      <select id="situacao-{{ i.id }}" name="situacao">
+        {% for chave, nome in situacoes.items() %}<option value="{{ chave }}"{% if i.situacao == chave %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+      <button class="botao-secundario">Salvar</button>
+    </form>
+    <details>
+      <summary>Excluir</summary>
+      <form method="post" action="/admin/interessados/{{ i.id }}/excluir">
+        <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+        <p>Apaga o contato de vez. Não dá para desfazer.</p>
+        <p><label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label></p>
+        <button class="botao-perigo">Excluir contato</button>
+      </form>
+    </details>
+  </section>
+  {% else %}
+  <section class="cartao vazio">
+    <h2>Ninguém por enquanto</h2>
+    <p class="texto-suave">Quando alguém preencher o formulário, aparece aqui.</p>
+  </section>
+  {% endfor %}
+  {% if interessados|length == max_na_lista %}
+  <p class="texto-suave">Mostrando os primeiros {{ inteiro(max_na_lista) }}. Exclua os que não precisa mais para ver os demais.</p>
+  {% endif %}
+</div>
+{% endblock %}

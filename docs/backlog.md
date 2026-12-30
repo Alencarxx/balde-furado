@@ -55,6 +55,15 @@ Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 
 Falta testar o envio real de e-mail e de SMS no site publicado. O SMS exige conta paga na Twilio e fica desligado sem configuração.
 
+## Convite para o piloto (Pronto, falta publicar)
+
+| # | Item | Quem ganha |
+|---|---|---|
+| P1 | Página pública `/piloto`, com a proposta de 60 dias e o formulário de interesse | A empresa entende o piloto sem precisar de uma reunião |
+| P2 | Interessados no piloto na administração, com situação, exclusão e aviso por e-mail | Nenhum contato se perde |
+
+Textos de convite e onde procurar: [piloto.md](piloto.md).
+
 ## 3. Agir sobre o risco
 
 Prontos, falta validar com cliente:
@@ -85,6 +94,9 @@ Próximos:
 | S3 | Verificação em duas etapas para o administrador |
 | S4 | Termo de tratamento de dados (LGPD) e exclusão a pedido |
 | S5 | Hospedagem que permita uso comercial |
+| S6 | No texto de consentimento de `/piloto`, dizer quem é o responsável pelos dados e um canal de contato (falta definir a empresa) |
+
+S1, S4 e S5 precisam estar resolvidos antes de receber dados reais de um piloto.
 
 ## O que só um piloto responde
 

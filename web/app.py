@@ -15,6 +15,7 @@ from web.rotas import (acesso, admin, api, atualizar, cliente, conta, importar, 
                        recuperar, resultados, simular)
 from web.seguranca import PrecisaEntrar, PrecisaTrocarSenha, usuario_atual
 from web.rotas import ajuda, inicio_admin, suporte  # ajuda, suporte e início da administração
+from web.rotas import piloto
 
 MAX_CORPO = MAX_CORPO_MB * 1024 * 1024
 # Prometemos não guardar as planilhas: sem isto, envios acima de 1 MB passariam por um
@@ -41,7 +42,7 @@ app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
 for modulo in (acesso, recuperar, conta, admin, painel, primeiros_passos, cliente, importar, atualizar,
                simular, resultados, api):
     app.include_router(modulo.rotas)
-for modulo in (ajuda, suporte, inicio_admin):
+for modulo in (ajuda, suporte, inicio_admin, piloto):
     app.include_router(modulo.rotas)
 
 

@@ -100,6 +100,15 @@ CREATE TABLE IF NOT EXISTS artigos_ajuda (
     atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 """
 
+# Quem pediu para testar, pelo formulário público de /piloto.
+ESQUEMA += """
+CREATE TABLE IF NOT EXISTS interessados (
+    id {id} PRIMARY KEY, nome TEXT NOT NULL, empresa TEXT NOT NULL, email TEXT NOT NULL,
+    faixa TEXT NOT NULL DEFAULT '', mensagem TEXT NOT NULL DEFAULT '', termo TEXT NOT NULL,
+    situacao TEXT NOT NULL DEFAULT 'novo' CHECK (situacao IN ('novo', 'em_conversa', 'encerrado')),
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+"""
+
 
 def _linha_postgres(cursor):
     """Como sqlite3.Row, permite linha[0], linha["nome"], tuple(linha) e dict(linha)."""

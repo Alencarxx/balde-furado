@@ -12,13 +12,14 @@
   <link rel="stylesheet" href="/static/estilo.css">
   {% if usuario and not usuario.trocar_senha %}<link rel="stylesheet" href="/static/suporte.css">{% endif %}
   {% if na_administracao %}<link rel="stylesheet" href="/static/admin.css">{% endif %}
+  {%- block cabeca %}{% endblock %}
 </head>
 <body>
   {% if na_administracao %}{% include "_faixa_admin.html" %}{% endif %}
   {% if usuario and not usuario.trocar_senha %}
   {% include "_menu.html" %}
   {% else %}
-  <header class="marca-topo">{% include "_marca.html" %}</header>
+  {% block topo %}<header class="marca-topo">{% include "_marca.html" %}</header>{% endblock %}
   {% endif %}
   <main>{% block conteudo %}{% endblock %}</main>
   {% if usuario and not usuario.trocar_senha %}<script src="/static/menu.js"></script>{% endif %}

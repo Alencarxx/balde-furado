@@ -414,7 +414,7 @@ def test_telas_sem_estilo_nem_script_inline():
     modelos = PASTA / "templates"
     arquivos = [modelos / "_menu.html", *(modelos / "conta").glob("*.html"),
                 *(modelos / "admin").glob("*.html")]
-    assert len(arquivos) == 7
+    assert len(arquivos) == 8
     for arquivo in arquivos:
         texto = arquivo.read_text(encoding="utf-8")
         assert not re.search(r"\s(style|on[a-z]+)\s*=", texto, re.I), arquivo.name

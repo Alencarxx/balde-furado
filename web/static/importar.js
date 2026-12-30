@@ -1,6 +1,6 @@
 "use strict";
-// Envia os arquivos sem sair da página: eles continuam escolhidos no navegador,
-// e dá para corrigir a correspondência de colunas sem selecioná-los de novo.
+// Envia os arquivos ou o texto colado sem sair da página: eles continuam no navegador,
+// e dá para corrigir a correspondência de colunas sem escolher de novo. Usado em Importar e Atualizar.
 (() => {
   const formulario = document.getElementById("envio");
   const resultado = document.getElementById("resultado");
@@ -9,6 +9,7 @@
   const andamento = document.getElementById("andamento");
   const maximo = Number(formulario.dataset.maxMb) * 1024 * 1024;
   const arquivos = Array.from(formulario.querySelectorAll('input[type="file"]'));
+  const colados = Array.from(formulario.querySelectorAll("textarea"));
   let ocupado = false;
 
   function mostrarErro(texto) {
@@ -19,16 +20,19 @@
     resultado.replaceChildren(aviso);
   }
 
-  const tamanho = () => arquivos.reduce((soma, campo) => soma + (campo.files[0]?.size || 0), 0);
+  // O envio leva as quebras de linha com dois bytes, e acentos também ocupam mais de um.
+  const tamanho = () => arquivos.reduce((soma, campo) => soma + (campo.files[0]?.size || 0), 0)
+    + colados.reduce((soma, campo) => soma + new Blob([campo.value.replace(/\n/g, "\r\n")]).size, 0);
 
-  // Trocar o arquivo invalida o que estava na tela.
+  // Trocar os dados invalida o que estava na tela.
   for (const campo of arquivos) campo.addEventListener("change", () => resultado.replaceChildren());
+  for (const campo of colados) campo.addEventListener("input", () => resultado.replaceChildren());
 
   formulario.addEventListener("submit", async (evento) => {
     const botao = evento.submitter;
     if (tamanho() > maximo - 64 * 1024) {
       evento.preventDefault();
-      mostrarErro(`Os dois arquivos juntos passam do limite de ${formulario.dataset.maxMb} MB por envio.`);
+      mostrarErro(`Os dados passam do limite de ${formulario.dataset.maxMb} MB por envio.`);
       return;
     }
     // O download fica com o navegador: a página não muda e os arquivos continuam escolhidos.
@@ -40,7 +44,7 @@
     const dados = new FormData(formulario);
     if (botao?.name) dados.append(botao.name, botao.value);
     const destino = botao?.getAttribute("formaction") || formulario.getAttribute("action");
-    andamento.textContent = "Lendo os arquivos…";
+    andamento.textContent = "Lendo os dados…";
     formulario.setAttribute("aria-busy", "true");
     try {
       const resposta = await fetch(destino, {
@@ -63,7 +67,7 @@
         const pagina = new DOMParser().parseFromString(await resposta.text(), "text/html");
         resultado.replaceChildren(...pagina.body.childNodes);
       } else {
-        mostrarErro("Não foi possível ler os arquivos agora. Tente de novo.");
+        mostrarErro("Não foi possível ler os dados agora. Tente de novo.");
       }
       resultado.scrollIntoView({ block: "start" });
       resultado.focus({ preventScroll: true });

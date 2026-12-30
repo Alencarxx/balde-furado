@@ -18,6 +18,8 @@ rotas = APIRouter(include_in_schema=False)
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARCIAL = "x-estanque-parcial"  # o importar.js pede só o trecho com o resultado
+# Células coladas vêm num campo de texto; o padrão do framework para campos é só 1 MB.
+LIMITE_DO_FORMULARIO = {"max_part_size": MAX_CORPO_MB * 1024 * 1024}
 MARCADAS = {"historico": "historico-marcado.xlsx", "atuais": "clientes-atuais-marcado.xlsx"}
 
 
@@ -56,7 +58,7 @@ def importar(request: Request, usuario=Depends(exigir_cliente), con=Depends(banc
     return _pagina(request, usuario, con)
 
 
-async def _campos(request: Request) -> dict[str, str]:
+async def campos_do_formulario(request: Request) -> dict[str, str]:
     return {nome: valor for nome, valor in (await request.form()).multi_items() if isinstance(valor, str)}
 
 
@@ -64,7 +66,7 @@ def _linhas_iguais(texto: str) -> str:
     return texto.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def _escolhas(campos: dict) -> dict:
+def escolhas_do_formulario(campos: dict) -> dict:
     """A correspondência de colunas, só depois que a pessoa a confirmou.
 
     Cada campo é `mapa_<arquivo>_<coluna>` = "posição:nome na planilha", ou vazio.
@@ -81,10 +83,27 @@ def _escolhas(campos: dict) -> dict:
     return escolhas
 
 
-def _envios(historico: UploadFile | None, atuais: UploadFile | None) -> dict:
-    """Lidos na memória: nada vai para o disco nem para o banco."""
-    return {chave: (arquivo.filename, arquivo.file.read()) if arquivo and arquivo.filename else None
-            for chave, arquivo in (("historico", historico), ("atuais", atuais))}
+class DuasEntradas(ValueError):
+    """Veio arquivo e texto colado para a mesma tabela: não dá para saber qual vale."""
+
+
+def envios_do_formulario(campos: dict, arquivos: dict[str, UploadFile | None]) -> dict:
+    """{chave: (nome, bytes do arquivo ou texto colado) ou None}. `arquivos` diz quais chaves ler.
+
+    Lidos na memória: nada vai para o disco nem para o banco.
+    """
+    envios = {}
+    for chave, arquivo in arquivos.items():
+        colado = campos.get(f"colado_{chave}", "")
+        tem_arquivo = bool(arquivo and arquivo.filename)
+        if tem_arquivo and colado.strip():
+            raise DuasEntradas(f"{TITULOS[chave]} — você escolheu um arquivo e também colou células. "
+                               "Use só um dos dois.")
+        if tem_arquivo:
+            envios[chave] = (arquivo.filename, arquivo.file.read())
+        else:  # o nome só serve à planilha marcada, que trata o texto como um CSV
+            envios[chave] = ("colado.csv", colado) if colado.strip() else None
+    return envios
 
 
 def _colunas_para_escolher(arquivo) -> dict | None:
@@ -119,8 +138,8 @@ def _colunas_para_escolher(arquivo) -> dict | None:
     }
 
 
-def _relatorio_da_checagem(checagem: Checagem, escolhas: dict) -> dict:
-    """O que o _resultado.html precisa."""
+def arquivos_da_checagem(checagem: Checagem) -> list[dict]:
+    """O que o _arquivos.html precisa: os problemas e a correspondência de cada tabela."""
     arquivos = []
     for chave, arquivo in checagem.arquivos.items():
         partes = []
@@ -135,15 +154,22 @@ def _relatorio_da_checagem(checagem: Checagem, escolhas: dict) -> dict:
             "linhas": len(arquivo.planilha.linhas) if arquivo.planilha.legivel else None,
             "marcavel": arquivo.planilha.legivel and bool(arquivo.problemas),
             "colunas": _colunas_para_escolher(arquivo),
+            "colado": arquivo.colado,
         })
+    return arquivos
+
+
+def _relatorio_da_checagem(checagem: Checagem, escolhas: dict) -> dict:
+    """O que o _resultado.html precisa."""
     return {
-        "arquivos": arquivos, "erros": len(checagem.erros), "aprovada": checagem.aprovada,
+        "arquivos": arquivos_da_checagem(checagem), "erros": len(checagem.erros),
+        "aprovada": checagem.aprovada,
         "faltando": [titulo for chave, titulo in TITULOS.items() if chave not in checagem.arquivos],
         "prontidao": prontidao(checagem), "confirmado": bool(escolhas),
     }
 
 
-def _primeiro_erro(checagem: Checagem) -> str:
+def primeiro_erro(checagem: Checagem) -> str:
     primeiro = checagem.erros[0]
     mensagem = f"{TITULOS[primeiro.arquivo]} — {primeiro.frase}"
     outros = len(checagem.erros) - 1
@@ -152,31 +178,8 @@ def _primeiro_erro(checagem: Checagem) -> str:
     return mensagem
 
 
-@rotas.post("/importar/verificar", dependencies=[Depends(verificar_csrf)])
-def verificar(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
-              campos=Depends(_campos), usuario=Depends(exigir_cliente), con=Depends(banco)):
-    envios, escolhas = _envios(historico, atuais), _escolhas(campos)
-    if not any(envios.values()):
-        return _pagina(request, usuario, con, "Selecione pelo menos um arquivo para verificar.")
-    checagem = checar(envios, escolhas)
-    return _pagina(request, usuario, con, relatorio=_relatorio_da_checagem(checagem, escolhas))
-
-
-@rotas.post("/importar/marcada", dependencies=[Depends(verificar_csrf)])
-def marcada(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
-            campos=Depends(_campos), usuario=Depends(exigir_cliente), con=Depends(banco)):
-    chave = campos.get("arquivo_marcado", "")
-    if chave not in MARCADAS:
-        raise HTTPException(400, "Escolha qual planilha baixar.")
-    envios, escolhas = _envios(historico, atuais), _escolhas(campos)
-    if not envios[chave]:
-        return _pagina(request, usuario, con, f"{TITULOS[chave]} — selecione o arquivo de novo.")
-    checagem = checar(envios, escolhas)
-    arquivo = checagem.arquivos[chave]
-    if not arquivo.planilha.legivel:
-        return _pagina(request, usuario, con, f"{TITULOS[chave]} — {arquivo.erros[0].frase}",
-                       relatorio=_relatorio_da_checagem(checagem, escolhas))
-    conteudo = memoryview(planilha_marcada(arquivo, envios[chave][0]))
+def baixar_marcada(checagem: Checagem, chave: str, nome_original: str) -> StreamingResponse:
+    conteudo = memoryview(planilha_marcada(checagem.arquivos[chave], nome_original))
     # Em pedaços: resposta em streaming não entra no limite de 4,5 MB da Vercel.
     partes = (bytes(conteudo[i:i + 65_536]) for i in range(0, len(conteudo), 65_536))
     return StreamingResponse(
@@ -185,17 +188,61 @@ def marcada(request: Request, historico: UploadFile | None = None, atuais: Uploa
     )
 
 
-@rotas.post("/importar", dependencies=[Depends(verificar_csrf)])
+@rotas.post("/importar/verificar", dependencies=[Depends(verificar_csrf)],
+            form_limits=LIMITE_DO_FORMULARIO)
+def verificar(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
+              campos=Depends(campos_do_formulario), usuario=Depends(exigir_cliente), con=Depends(banco)):
+    escolhas = escolhas_do_formulario(campos)
+    try:
+        envios = envios_do_formulario(campos, {"historico": historico, "atuais": atuais})
+    except DuasEntradas as erro:
+        return _pagina(request, usuario, con, str(erro))
+    if not any(envios.values()):
+        return _pagina(request, usuario, con,
+                       "Selecione pelo menos um arquivo para verificar ou cole as células.")
+    checagem = checar(envios, escolhas)
+    return _pagina(request, usuario, con, relatorio=_relatorio_da_checagem(checagem, escolhas))
+
+
+@rotas.post("/importar/marcada", dependencies=[Depends(verificar_csrf)],
+            form_limits=LIMITE_DO_FORMULARIO)
+def marcada(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
+            campos=Depends(campos_do_formulario), usuario=Depends(exigir_cliente), con=Depends(banco)):
+    chave = campos.get("arquivo_marcado", "")
+    if chave not in MARCADAS:
+        raise HTTPException(400, "Escolha qual planilha baixar.")
+    escolhas = escolhas_do_formulario(campos)
+    try:
+        envios = envios_do_formulario(campos, {"historico": historico, "atuais": atuais})
+    except DuasEntradas as erro:
+        return _pagina(request, usuario, con, str(erro))
+    if not envios[chave]:
+        return _pagina(request, usuario, con,
+                       f"{TITULOS[chave]} — selecione o arquivo ou cole as células de novo.")
+    checagem = checar(envios, escolhas)
+    arquivo = checagem.arquivos[chave]
+    if not arquivo.planilha.legivel:
+        return _pagina(request, usuario, con, f"{TITULOS[chave]} — {arquivo.erros[0].frase}",
+                       relatorio=_relatorio_da_checagem(checagem, escolhas))
+    return baixar_marcada(checagem, chave, envios[chave][0])
+
+
+@rotas.post("/importar", dependencies=[Depends(verificar_csrf)], form_limits=LIMITE_DO_FORMULARIO)
 def enviar(request: Request, historico: UploadFile | None = None, atuais: UploadFile | None = None,
-           campos=Depends(_campos), usuario=Depends(exigir_cliente), con=Depends(banco)):
+           campos=Depends(campos_do_formulario), usuario=Depends(exigir_cliente), con=Depends(banco)):
     empresa_id = usuario["empresa_id"]
-    envios, escolhas = _envios(historico, atuais), _escolhas(campos)
+    escolhas = escolhas_do_formulario(campos)
+    try:
+        envios = envios_do_formulario(campos, {"historico": historico, "atuais": atuais})
+    except DuasEntradas as erro:
+        return _pagina(request, usuario, con, str(erro))
     for chave, envio in envios.items():
         if not envio:
-            return _pagina(request, usuario, con, f"{TITULOS[chave]} — selecione um arquivo.")
+            return _pagina(request, usuario, con,
+                           f"{TITULOS[chave]} — selecione um arquivo ou cole as células.")
     checagem = checar(envios, escolhas)
     if checagem.erros:
-        return _pagina(request, usuario, con, _primeiro_erro(checagem),
+        return _pagina(request, usuario, con, primeiro_erro(checagem),
                        relatorio=_relatorio_da_checagem(checagem, escolhas))
     # Nada é lido de outro jeito em silêncio: mostre antes de analisar.
     if checagem.conversoes and campos.get("ciente") != "1":

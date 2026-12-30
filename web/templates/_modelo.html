@@ -1,0 +1,6 @@
+{# De quando é o modelo em uso. `modelo` vem de painel.origem_do_modelo. #}
+<p class="texto-suave">Modelo treinado em {{ modelo.data }}, {{ "hoje" if modelo.dias == 0 else "há %d dia%s"|format(modelo.dias, "s" if modelo.dias != 1 else "") }}, na análise {{ modelo.analise_id }}.</p>
+{% if modelo.velho %}
+<p class="aviso" role="note"><strong>O modelo tem mais de {{ modelo.prazo }} dias.</strong>
+  O comportamento dos clientes pode ter mudado. Reenvie o histórico atualizado em <a href="/importar">Importar dados</a>.</p>
+{% endif %}

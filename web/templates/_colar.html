@@ -1,0 +1,9 @@
+{# Alternativa ao arquivo: células copiadas do Excel ou do Google Planilhas. #}
+{% macro campo_colado(chave, titulo) %}
+<details class="colar">
+  <summary>Ou cole as células: {{ titulo|lower }}</summary>
+  <label class="campo">Células copiadas, com a linha do cabeçalho ({{ titulo|lower }})
+    <textarea name="colado_{{ chave }}" rows="6" wrap="off" spellcheck="false" autocomplete="off"></textarea>
+  </label>
+</details>
+{% endmacro %}

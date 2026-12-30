@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block titulo %}Simular um cliente | Estanque{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Simular um cliente</h1></div>
+{% if not modelo or not modelo.utilizavel %}
+<section class="cartao">
+  {% if not modelo %}
+  <h2>Ainda não há um modelo</h2>
+  <p>A simulação usa o modelo da última análise com previsão, que exige um histórico com pelo menos
+    30 clientes que cancelaram e 30 que ficaram.</p>
+  {% else %}
+  <h2>Sua análise não guardou o modelo</h2>
+  <p>A última análise com previsão (de {{ modelo.data }}) foi feita antes desta função.</p>
+  {% endif %}
+  <p><strong>O que fazer:</strong> em Importar dados, envie o histórico e os clientes atuais uma vez.</p>
+  <a class="botao" href="/importar">Importar dados</a>
+</section>
+{% else %}
+<p>Preencha a situação de um cliente hoje. Nada é salvo.</p>
+{% include "_modelo.html" %}
+
+{% if notas %}
+{% set impede = notas|selectattr("impede")|list %}
+<div class="aviso{{ ' aviso-erro' if impede }}" role="alert">
+  <strong>{{ "Corrija antes de simular." if impede else "Confira estes pontos." }}</strong>
+  <ul>
+    {% for n in notas %}
+    <li>{{ n.campo }}: {{ n.erro }}{% if n.valor is not none %} (<q>{{ n.valor }}</q>){% endif %}. {{ n.correcao }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if resultado %}
+<section class="grade indicadores" aria-label="Resultado da simulação">
+  <div class="cartao indicador">
+    <h2>Risco de cancelar em 60 dias</h2>
+    <p class="valor">{{ porcento1(resultado.risco) }}</p>
+    <p class="texto-suave">estimado pelo modelo</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Receita em risco</h2>
+    <p class="valor">{{ resultado.mrr_em_risco|reais }}</p>
+    <p class="texto-suave">por mês</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Principal sinal</h2>
+    <p class="valor">{{ resultado.furo_principal }}</p>
+    <p class="texto-suave">o que mais pesa no risco</p>
+  </div>
+</section>
+<section class="cartao">
+  <h2>O que fazer</h2>
+  <p>{{ motivo(dict(resultado.cliente, furo_principal=resultado.furo_principal, risco=resultado.risco)) }}</p>
+  <p><strong>{{ resultado.acao_sugerida }}</strong></p>
+</section>
+<section class="cartao">
+  <h2>O que muda se</h2>
+  {% if resultado.cenarios %}
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th scope="col">Se</th><th scope="col" class="numero">Risco estimado</th><th scope="col">Diferença</th></tr></thead>
+      <tbody>
+        {% for c in resultado.cenarios %}
+        {% set pontos = "%.1f"|format(c.diferenca|abs * 100)|replace(".", ",") %}
+        <tr><td>{{ c.titulo }}</td><td class="numero">{{ porcento1(c.risco) }}</td>
+          <td>{% if pontos == "0,0" %}quase não muda{% elif c.diferenca < 0 %}cai {{ pontos }} pontos{% else %}sobe {{ pontos }} pontos{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Nenhuma das mudanças testadas se aplica a este cliente.</p>
+  {% endif %}
+  <p class="texto-suave"><strong>É uma estimativa, não uma causa.</strong> O modelo compara este cliente com o que
+    aconteceu com outros no histórico. Fazer a mudança na vida real não garante que o risco vá cair.</p>
+</section>
+{% endif %}
+
+<form class="cartao" method="post" action="/simular">
+  <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+  <h2>Dados do cliente</h2>
+  <div class="filtros">
+    {% for nome, rotulo in campos %}
+    <label class="campo">{{ rotulo }}
+      {% if nome == "onboarding_concluido" %}
+      <select name="{{ nome }}" required>
+        <option value="">Escolha</option>
+        <option value="1" {% if valores.get(nome) == "1" %}selected{% endif %}>Sim</option>
+        <option value="0" {% if valores.get(nome) == "0" %}selected{% endif %}>Não</option>
+      </select>
+      {% else %}
+      <input type="text" inputmode="decimal" name="{{ nome }}" value="{{ valores.get(nome, '') }}" maxlength="40"
+             autocomplete="off" {% if nome != "nps" %}required{% endif %}>
+      {% endif %}
+    </label>
+    {% endfor %}
+  </div>
+  <button class="botao" type="submit">Simular</button>
+</form>
+{% endif %}
+{% endblock %}

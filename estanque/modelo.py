@@ -153,19 +153,53 @@ def diagnostico(historico: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def parametros(pipeline) -> dict:
+    """Tudo o que é preciso para pontuar sem o modelo em memória: só números e nomes de variáveis.
+
+    São medidas de cada variável no histórico inteiro, sem linhas de clientes. Cabe em JSON.
+    """
+    imputador, escalador, regressao = (passo for _, passo in pipeline.steps)
+    return {
+        "variaveis": list(FUROS),
+        "preenchimento": imputador.statistics_.astype(float).tolist(),
+        "media": escalador.mean_.tolist(),
+        "escala": escalador.scale_.tolist(),
+        "coeficientes": regressao.coef_[0].tolist(),
+        "intercepto": float(regressao.intercept_[0]),
+    }
+
+
+def modelo_utilizavel(modelo) -> bool:
+    """False para análises sem parâmetros ou feitas com outra lista de variáveis."""
+    return bool(modelo) and modelo.get("variaveis") == list(FUROS)
+
+
+def _pontuar(modelo: dict, x: pd.DataFrame) -> tuple[np.ndarray, pd.DataFrame]:
+    """(risco, peso de cada variável), as mesmas contas do preenchimento, da escala e da regressão."""
+    if not modelo_utilizavel(modelo):
+        raise ErroNosDados("O modelo guardado não serve nesta versão. Reenvie o histórico.")
+    valores = x.to_numpy()
+    cheios = np.where(np.isnan(valores), modelo["preenchimento"], valores)
+    # Quanto cada variável empurra o risco em relação ao cliente médio.
+    peso = (cheios - modelo["media"]) / modelo["escala"] * modelo["coeficientes"]
+    decisao = peso.sum(axis=1) + modelo["intercepto"]
+    risco = np.exp(-np.logaddexp(0, -decisao))  # sigmoide sem estourar
+    return risco, pd.DataFrame(peso, columns=x.columns, index=x.index)
+
+
 def analisar(resultado: Resultado, atuais: pd.DataFrame) -> pd.DataFrame:
     """Risco e furo principal de cada cliente atual."""
-    x = variaveis(atuais)
-    padronizado = resultado.pipeline[:-1].transform(x)
-    # Quanto cada variável empurra o risco em relação ao cliente médio.
-    peso = pd.DataFrame(
-        padronizado * resultado.pipeline[-1].coef_[0], columns=x.columns, index=x.index
-    )
+    return analisar_com(parametros(resultado.pipeline), atuais)
+
+
+def analisar_com(modelo: dict, atuais: pd.DataFrame) -> pd.DataFrame:
+    """Como `analisar`, a partir dos parâmetros guardados."""
+    risco, peso = _pontuar(modelo, variaveis(atuais))
     por_furo = peso.T.groupby(FUROS).sum().T.drop(columns="Perfil")
     furo = por_furo.idxmax(axis=1).where(por_furo.max(axis=1) > 0, "Sem furo claro")
     saida = pd.DataFrame({
         "cliente_id": atuais["cliente_id"],
-        "risco": resultado.pipeline.predict_proba(x)[:, 1],
+        "risco": risco,
         "mrr": atuais["mrr"],
         "furo_principal": furo,
     })

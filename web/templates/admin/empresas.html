@@ -4,7 +4,9 @@
 <div class="cabecalho"><h1>Empresas</h1></div>
 {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
 
-<section class="cartao">
+{% if not empresas %}{% include "passos/_admin.html" %}{% endif %}
+
+<section class="cartao" id="nova-empresa">
   <h2>Nova empresa</h2>
   <form method="post" action="/admin/empresas">
     <input type="hidden" name="csrf" value="{{ usuario.csrf }}">

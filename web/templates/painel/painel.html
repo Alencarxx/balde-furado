@@ -3,7 +3,8 @@
 
 {% block conteudo %}
 {% if demonstracao %}
-<p class="faixa-demonstracao">Dados fictícios: servem para mostrar o sistema, não como resultado.</p>
+<p class="faixa-demonstracao">Dados fictícios: servem para mostrar o sistema, não como resultado.
+  <a href="{{ voltar[0] }}">{{ voltar[1] }}</a></p>
 {% endif %}
 
 <div class="cabecalho">
@@ -15,7 +16,7 @@
   <a class="botao-secundario" href="/relatorio?analise={{ analise_id }}">Relatório para a diretoria</a>
   {% endif %}
   {% if demonstracao %}
-  <a class="botao-secundario" href="/entrar">Entrar</a>
+  <a class="botao-secundario" href="{{ voltar[0] }}">{{ voltar[1] }}</a>
   {% elif anteriores and anteriores|length > 1 %}
   <form class="seletor" method="get" action="/painel">
     <label for="analise">Análise</label>
@@ -30,12 +31,9 @@
 </div>
 
 {% if not relatorio %}
-<section class="cartao vazio">
-  <h2>Ainda não há análises</h2>
-  <p class="texto-suave">Importe o histórico e a lista de clientes atuais para ver quem está em risco.</p>
-  <a class="botao" href="/importar">Importar dados</a>
-</section>
+{% include "passos/_inicio.html" %}
 {% else %}
+{% if passos and not incorporado %}{% include "passos/_cartao.html" %}{% endif %}
 {% set historico = relatorio.historico %}
 {% set previsao = relatorio.previsao %}
 

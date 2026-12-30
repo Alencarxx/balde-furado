@@ -11,8 +11,8 @@ from starlette.exceptions import HTTPException
 from estanque.relatorio import MAX_CORPO_MB, NA_VERCEL
 from web.banco import criar_esquema
 from web.paginas import PASTA, pagina
-from web.rotas import (acesso, admin, api, atualizar, cliente, conta, importar, painel, resultados,
-                       simular)
+from web.rotas import (acesso, admin, api, atualizar, cliente, conta, importar, painel, primeiros_passos,
+                       resultados, simular)
 from web.seguranca import PrecisaEntrar, PrecisaTrocarSenha, usuario_atual
 
 MAX_CORPO = MAX_CORPO_MB * 1024 * 1024
@@ -37,7 +37,8 @@ async def _inicio(_app):
 app = FastAPI(title="Estanque", lifespan=_inicio, docs_url=None, redoc_url=None,
               openapi_url="/api/openapi.json")
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
-for modulo in (acesso, conta, admin, painel, cliente, importar, atualizar, simular, resultados, api):
+for modulo in (acesso, conta, admin, painel, primeiros_passos, cliente, importar, atualizar, simular,
+               resultados, api):
     app.include_router(modulo.rotas)
 
 

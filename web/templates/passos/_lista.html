@@ -1,0 +1,21 @@
+{# Lista de passos, usada no painel. `atual` é o número do passo a fazer agora. #}
+{% macro lista(itens, atual) %}
+<ol class="passos">
+  {% for p in itens %}
+  <li value="{{ p.numero }}" class="passo {{ 'passo-feito' if p.feito else 'passo-agora' if p.numero == atual }}">
+    <span class="passo-numero" aria-hidden="true">{{ "✓" if p.feito else p.numero }}</span>
+    <div class="passo-texto">
+      <h3>{{ p.titulo }}
+        {% if p.feito %}<span class="etiqueta">Feito</span>
+        {% elif p.numero == atual %}<span class="etiqueta">Faça agora</span>{% endif %}
+      </h3>
+      <p class="texto-suave">{{ p.texto }}</p>
+      {% if p.extras and not p.feito %}
+      <p class="passo-extras">{% for destino, rotulo in p.extras %}<a href="{{ destino }}">{{ rotulo }}</a>{% endfor %}</p>
+      {% endif %}
+    </div>
+    <a class="{{ 'botao' if p.numero == atual else 'botao-secundario' }}" href="{{ p.destino }}">{{ p.botao }}</a>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

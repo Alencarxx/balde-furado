@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS contatos (
     usuario_id BIGINT NOT NULL REFERENCES usuarios(id), canal TEXT NOT NULL, resultado TEXT NOT NULL,
     nota TEXT NOT NULL DEFAULT '', criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE INDEX IF NOT EXISTS contatos_por_cliente ON contatos (empresa_id, cliente_id);
+CREATE TABLE IF NOT EXISTS passos_dispensados (
+    usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id));
 """
 
 

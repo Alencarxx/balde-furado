@@ -1,0 +1,46 @@
+{# Ajuda de Importar dados. O exemplo de datas é o mesmo de docs/dados.md. #}
+<link rel="stylesheet" href="/static/passos.css">
+<details class="cartao ajuda">
+  <summary>Primeira vez? Entenda o que enviar</summary>
+
+  <h3>Histórico</h3>
+  <p>Clientes do passado, dos quais você já sabe o fim: quem cancelou e quem ficou. É com ele que o
+    Estanque aprende. Coloque os dois tipos, uma linha por cliente.</p>
+
+  <h3>Clientes atuais</h3>
+  <p>Quem é seu cliente hoje, com a situação de hoje. É sobre eles que o Estanque aponta o risco.</p>
+
+  <h3>A “foto” de 60 dias</h3>
+  <p>No histórico, cada linha é uma “foto”: como o cliente estava em um dia do passado em que ainda era
+    cliente. Depois desse dia, contam-se 60 dias para saber se ele saiu. Por exemplo:</p>
+  <dl class="linha-do-tempo">
+    <div>
+      <dt>02/01 a 31/01/2025</dt>
+      <dd>Acessos dos últimos 30 dias antes da foto.</dd>
+    </div>
+    <div>
+      <dt>31/01/2025</dt>
+      <dd>Dia da foto. Plano, receita, acessos e chamados são os que existiam até aqui.</dd>
+    </div>
+    <div>
+      <dt>01/02 a 01/04/2025</dt>
+      <dd>Os 60 dias observados. Saiu nesse intervalo: <code>cancelou</code> = 1. Ficou: 0.</dd>
+    </div>
+  </dl>
+  <p>Se o cliente saiu em 15/02, marque 1 e mantenha a receita de janeiro. Dados de depois da foto
+    revelariam a resposta. Só use fotos que já completaram os 60 dias. Cada cliente pode ter o seu
+    dia de foto, informado na coluna <code>data_foto</code>.</p>
+
+  <h3>Ainda não tenho histórico</h3>
+  <p>Sem histórico, o Estanque não gera análise. O que dá para fazer:</p>
+  <ul>
+    <li>Se os seus sistemas guardam os dados antigos, reconstrua a foto de uma data passada.</li>
+    <li>Se não guardam, salve hoje a lista dos clientes atuais. Daqui a 60 dias, marque quem cancelou:
+      ela passa a ser o começo do seu histórico.</li>
+    <li>Enquanto isso, envie só os clientes atuais em <strong>Verificar arquivos</strong> para conferir
+      o preenchimento.</li>
+  </ul>
+  <p><strong>Com poucos dados:</strong> com menos de 30 clientes que cancelaram ou menos de 30 que
+    ficaram, você recebe o diagnóstico (taxa de cancelamento, receita perdida e cancelamento por tempo
+    de casa), mas não a lista de quem está em risco.</p>
+</details>

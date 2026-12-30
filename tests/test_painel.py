@@ -46,7 +46,7 @@ def test_sem_sessao_vai_para_entrar(cliente_http):
 def test_painel_vazio(cliente_http, logado):
     r = cliente_http.get("/painel")
     assert r.status_code == 200
-    assert "Ainda não há análises" in r.text and 'href="/importar"' in r.text
+    assert "Comece por aqui" in r.text and 'href="/importar#modelos"' in r.text
     assert "dados-graficos" not in r.text
     assert "Ainda não há análises" in cliente_http.get("/clientes").text
     assert cliente_http.get("/clientes.csv").status_code == 404

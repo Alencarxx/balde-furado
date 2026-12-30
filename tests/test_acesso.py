@@ -310,5 +310,5 @@ def test_criar_admin_pelo_terminal(cliente_http, con, monkeypatch):
     linhas = con.execute("SELECT email, papel, empresa_id, trocar_senha FROM usuarios").fetchall()
     assert [tuple(linha) for linha in linhas] == [("chefe@a.com", "admin", None, 0)]
     assert _entrar(cliente_http, "chefe@a.com").status_code == 303
-    assert cliente_http.get("/").headers["location"] == "/admin"
+    assert cliente_http.get("/").headers["location"] == "/admin/inicio"
     assert SENHA not in _auditoria(con)

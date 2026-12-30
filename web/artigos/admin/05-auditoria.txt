@@ -1,0 +1,9 @@
+# Auditoria
+resumo: Quem fez o quê, e quando.
+tela: /admin/auditoria | Abrir Auditoria
+
+A auditoria registra as ações importantes: empresas, usuários, senhas, chaves, importações, acompanhamento de clientes, chamados e artigos de ajuda.
+
+A tela mostra os 200 registros mais novos, com a data e a hora em UTC (três horas à frente de Brasília), quem fez, a empresa, a ação e um detalhe. O Início da administração mostra os últimos dez, no horário de Brasília.
+
+Os registros não guardam senhas, chaves, dados dos clientes finais nem o texto dos chamados. Ações feitas pela API aparecem sem o nome de quem fez, porque a chave é da empresa.

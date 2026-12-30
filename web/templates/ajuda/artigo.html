@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}{{ artigo.titulo }} · Ajuda · Estanque{% endblock %}
+
+{% block conteudo %}
+<div class="leitura">
+<div class="cabecalho">
+  <div>
+    <p class="texto-suave"><a href="/ajuda">Central de ajuda</a></p>
+    <h1>{{ artigo.titulo }}</h1>
+    {% if proprio and usuario.papel == "admin" %}<p><span class="etiqueta">{{ "Só administradores" if artigo.publico == "admin" else "Todos podem ler" }}</span></p>{% endif %}
+  </div>
+  {% if proprio and usuario.papel == "admin" %}<a class="botao-secundario" href="/ajuda/artigos/{{ artigo.id }}/editar">Editar artigo</a>{% endif %}
+</div>
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<article class="cartao artigo">
+  {% for tipo, conteudo in blocos %}
+  {% if tipo == "titulo" %}<h2>{{ conteudo }}</h2>
+  {% elif tipo == "paragrafo" %}<p>{{ conteudo }}</p>
+  {% elif tipo == "lista" %}<ul>{% for item in conteudo %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% else %}<ol>{% for item in conteudo %}<li>{{ item }}</li>{% endfor %}</ol>
+  {% endif %}
+  {% endfor %}
+  {% if artigo.tela %}<p><a class="botao" href="{{ artigo.tela.destino }}">{{ artigo.tela.rotulo }}</a></p>{% endif %}
+</article>
+
+{% if anterior or proximo %}
+<nav class="vizinhos" aria-label="Artigo anterior e próximo">
+  {% if anterior %}<a href="{{ anterior.endereco }}">← {{ anterior.titulo }}</a>{% endif %}
+  {% if proximo %}<a class="proximo" href="{{ proximo.endereco }}">{{ proximo.titulo }} →</a>{% endif %}
+</nav>
+{% endif %}
+
+<nav class="cartao" aria-label="{{ titulo_da_lista }}">
+  <h2>{{ titulo_da_lista }}</h2>
+  <ul class="artigos">
+    {% for a in lista %}
+    <li><a href="{{ a.endereco }}"{% if a.endereco == artigo.endereco %} aria-current="page"{% endif %}>{{ a.titulo }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+# Usuários
+resumo: Criar contas, corrigir dados, encerrar sessões e desativar.
+tela: /admin | Abrir Empresas
+
+## Criar um usuário
+
+1. Abra a empresa.
+2. Em “Novo usuário”, informe o nome e o e-mail. Um e-mail só pode ter uma conta em todo o sistema.
+3. Copie a senha provisória, que aparece uma única vez, e entregue por um canal seguro.
+
+No primeiro acesso, o sistema obriga a pessoa a trocar essa senha.
+
+## Gerenciar
+
+Na lista de usuários, “Gerenciar” abre a conta:
+
+- Dados do usuário: nome, e-mail e tema. Trocar o e-mail encerra as sessões e cancela os links de senha.
+- Sessões: “Encerrar sessões” desconecta a pessoa de todos os dispositivos.
+- Acesso: “Desativar usuário” encerra as sessões e impede a entrada. Exige marcar “Confirmo”. “Ativar usuário” desfaz.
+
+Contas não são apagadas, para o histórico continuar fazendo sentido.

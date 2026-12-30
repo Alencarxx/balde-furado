@@ -4,6 +4,7 @@ import sqlite3
 from pathlib import Path
 
 import psycopg
+from fastapi import Request
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS empresas (
@@ -62,6 +63,31 @@ CREATE TABLE IF NOT EXISTS passos_dispensados (
     usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id));
 """
 
+# Suporte por chamados e central de ajuda.
+ESQUEMA += """
+CREATE TABLE IF NOT EXISTS chamados (
+    id {id} PRIMARY KEY, empresa_id BIGINT NOT NULL REFERENCES empresas(id),
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    categoria TEXT NOT NULL, assunto TEXT NOT NULL, descricao TEXT NOT NULL,
+    situacao TEXT NOT NULL DEFAULT 'aberto'
+        CHECK (situacao IN ('aberto', 'em_andamento', 'aguardando_cliente', 'resolvido')),
+    prioridade TEXT NOT NULL DEFAULT 'normal' CHECK (prioridade IN ('baixa', 'normal', 'alta', 'urgente')),
+    versao INTEGER NOT NULL DEFAULT 1,
+    novo_para_cliente INTEGER NOT NULL DEFAULT 0, novo_para_admin INTEGER NOT NULL DEFAULT 1,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS chamados_por_empresa ON chamados (empresa_id, atualizado_em);
+CREATE TABLE IF NOT EXISTS mensagens_chamado (
+    id {id} PRIMARY KEY, chamado_id BIGINT NOT NULL REFERENCES chamados(id),
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id), interna INTEGER NOT NULL DEFAULT 0,
+    texto TEXT NOT NULL, criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS mensagens_por_chamado ON mensagens_chamado (chamado_id, id);
+CREATE TABLE IF NOT EXISTS artigos_ajuda (
+    id {id} PRIMARY KEY, titulo TEXT NOT NULL,
+    publico TEXT NOT NULL CHECK (publico IN ('todos', 'admin')), texto TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+"""
+
 
 def _linha_postgres(cursor):
     """Como sqlite3.Row, permite linha[0], linha["nome"], tuple(linha) e dict(linha)."""
@@ -117,9 +143,10 @@ def criar_esquema() -> None:
         con.close()
 
 
-def banco():
+def banco(request: Request):
     """Dependência do FastAPI: uma conexão por requisição, em autocommit."""
     con = conectar()
+    request.state.con = con  # o menu usa a mesma para contar as novidades
     try:
         yield con
     finally:

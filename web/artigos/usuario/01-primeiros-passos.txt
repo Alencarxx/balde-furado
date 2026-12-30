@@ -1,0 +1,36 @@
+# Primeiros passos
+resumo: Do primeiro acesso ao primeiro resultado.
+tela: /painel | Abrir o painel
+
+O Estanque mostra quais clientes podem cancelar nos próximos 60 dias, por qual motivo principal e quanta receita mensal está em risco.
+
+## Primeiro acesso
+
+1. Quem cria a sua conta é o administrador. Ele entrega uma senha provisória.
+2. Entre com o seu e-mail e essa senha. O sistema pede uma senha nova, com 12 caracteres ou mais.
+3. Depois disso, você chega ao Painel.
+
+## Os cinco passos
+
+Enquanto a empresa não tem nenhuma análise, o Painel mostra o quadro “Comece por aqui”:
+
+1. Prepare a planilha.
+2. Verifique os dados.
+3. Gere a análise.
+4. Contate os primeiros clientes.
+5. Depois de 60 dias, confira o acerto.
+
+O andamento vem do que já existe na empresa, não de cliques. Depois da primeira análise, o quadro fica menor e pode ser escondido em “Dispensar”. Para trazê-lo de volta, use “Mostrar os primeiros passos”.
+
+## Quer ver antes como fica?
+
+No Painel sem análises, “Ver um exemplo” abre uma demonstração com dados fictícios. Nada é gravado na sua empresa.
+
+## O menu
+
+- Acompanhar: Painel, Esta semana, Clientes em risco e Resultados.
+- Dados: Importar dados, Atualizar clientes e Simular cliente.
+- Ajuda: Central de ajuda e Suporte.
+- Embaixo: Configurações, Sair e Recolher menu.
+
+No celular, o menu abre pelo botão “Menu”, no alto da tela.

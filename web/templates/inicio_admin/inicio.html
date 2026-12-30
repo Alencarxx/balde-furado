@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Início · Estanque{% endblock %}
+
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Início da administração</h1>
+    <p class="texto-suave">{{ usuario.nome }}, você administra empresas, usuários e o suporte.
+      O conteúdo das análises das empresas não aparece aqui.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao" href="/admin/chamados">Ver chamados</a>
+    <a class="botao-secundario" href="/admin#nova-empresa">Nova empresa</a>
+  </div>
+</div>
+
+<section class="grade indicadores" aria-label="Resumo">
+  <div class="cartao indicador">
+    <h2>Empresas ativas</h2>
+    <p class="valor">{{ inteiro(resumo.empresas_ativas) }}</p>
+    <p class="texto-suave">{{ inteiro(resumo.empresas_desativadas) }} desativada{{ "s" if resumo.empresas_desativadas != 1 }} · <a href="/admin">ver empresas</a></p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Usuários ativos</h2>
+    <p class="valor">{{ inteiro(resumo.usuarios_ativos) }}</p>
+    <p class="texto-suave">{{ inteiro(resumo.senhas_provisorias) }} com senha provisória · {{ inteiro(resumo.administradores) }} administrador{{ "es" if resumo.administradores != 1 }}</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Chamados abertos</h2>
+    <p class="valor">{{ inteiro(resumo.chamados_abertos) }}</p>
+    <p class="texto-suave">{{ inteiro(resumo.chamados_novos) }} com novidade · <a href="/admin/chamados">ver a fila</a></p>
+  </div>
+</section>
+
+<section class="cartao">
+  <div class="cabecalho">
+    <h2>Últimas ações</h2>
+    <a class="botao-secundario" href="/admin/auditoria">Auditoria completa</a>
+  </div>
+  {% if acoes %}
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Últimas ações da auditoria">
+    <table class="tabela">
+      <thead><tr><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">Empresa</th><th scope="col">Ação</th></tr></thead>
+      <tbody>
+        {% for a in acoes %}
+        <tr>
+          <td>{{ a.quando }}</td>
+          <td>{{ a.autor or "—" }}</td>
+          <td>{{ a.empresa or "—" }}</td>
+          <td>{{ a.acao }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="texto-suave">Nenhum registro ainda.</p>
+  {% endif %}
+</section>
+{% endblock %}

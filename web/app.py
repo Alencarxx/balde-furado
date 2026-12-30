@@ -14,6 +14,7 @@ from web.paginas import PASTA, pagina
 from web.rotas import (acesso, admin, api, atualizar, cliente, conta, importar, painel, primeiros_passos,
                        resultados, simular)
 from web.seguranca import PrecisaEntrar, PrecisaTrocarSenha, usuario_atual
+from web.rotas import ajuda, inicio_admin, suporte  # ajuda, suporte e início da administração
 
 MAX_CORPO = MAX_CORPO_MB * 1024 * 1024
 # Prometemos não guardar as planilhas: sem isto, envios acima de 1 MB passariam por um
@@ -39,6 +40,8 @@ app = FastAPI(title="Estanque", lifespan=_inicio, docs_url=None, redoc_url=None,
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
 for modulo in (acesso, conta, admin, painel, primeiros_passos, cliente, importar, atualizar, simular,
                resultados, api):
+    app.include_router(modulo.rotas)
+for modulo in (ajuda, suporte, inicio_admin):
     app.include_router(modulo.rotas)
 
 
@@ -88,7 +91,7 @@ async def _invalido(request: Request, erro: RequestValidationError):
 
 @app.get("/", include_in_schema=False)
 def inicio(usuario=Depends(usuario_atual)):
-    return RedirectResponse("/admin" if usuario["papel"] == "admin" else "/painel", 303)
+    return RedirectResponse("/admin/inicio" if usuario["papel"] == "admin" else "/painel", 303)
 
 
 @app.get("/saude", include_in_schema=False)

@@ -1,0 +1,42 @@
+# Preparar a planilha
+resumo: Quais arquivos enviar e o que vai em cada coluna.
+tela: /importar#modelos | Baixar os modelos
+
+São dois arquivos, com uma linha por cliente. Um cliente com dez licenças ocupa uma linha só.
+
+- Histórico: clientes do passado, dos quais você já sabe quem cancelou e quem ficou.
+- Clientes atuais: quem é cliente hoje, com a situação de hoje.
+
+## A “foto” de 60 dias
+
+Cada linha do histórico mostra como o cliente estava em um dia do passado em que ainda era cliente. Contam-se os 60 dias seguintes: se ele saiu nesse intervalo, a coluna cancelou vale 1; se ficou, vale 0. Não use dados de depois desse dia, porque eles revelariam a resposta.
+
+Para ter a previsão por cliente, o histórico precisa de pelo menos 30 clientes que cancelaram e 30 que ficaram. Com menos, você recebe só o diagnóstico.
+
+## Colunas dos dois arquivos
+
+- cliente_id: código único do cliente. Não use nome, e-mail nem CPF.
+- meses_de_casa: meses desde a contratação.
+- mrr: receita mensal em reais.
+- usuarios_contratados: licenças contratadas.
+- usuarios_ativos_30d: usuários diferentes que usaram o produto nos últimos 30 dias.
+- logins_30d: total de acessos nos últimos 30 dias.
+- logins_30d_anteriores: total de acessos nos 30 dias anteriores a esses.
+- funcionalidades_usadas: quantas funcionalidades diferentes usou.
+- onboarding_concluido: 1 se a implantação terminou, 0 se não.
+- chamados_90d: chamados criados nos últimos 90 dias.
+- chamados_abertos: chamados ainda em aberto.
+- faturas_atrasadas_90d: faturas que atrasaram nos últimos 90 dias.
+- nps: nota de 0 a 10. É a única que pode ficar em branco nos dois arquivos.
+
+## Colunas só do histórico
+
+- cancelou: 1 ou 0. Obrigatória.
+- data_foto: o dia da foto, há pelo menos 60 dias. Opcional; se usar, preencha todas as linhas.
+- tipo_cancelamento: voluntario, involuntario ou vazio. Opcional.
+
+## Modelos e formatos
+
+Em Importar dados há um modelo de cada arquivo, em Excel. Na aba Dados, troque os exemplos fictícios pelos seus clientes; a aba Dicionário explica cada coluna. Se você já tem uma planilha sua, pode enviar como está.
+
+Aceitamos Excel (.xlsx, lendo a primeira aba), CSV ou células copiadas. O limite é de {max_linhas} clientes por arquivo e {max_mb} MB por envio.

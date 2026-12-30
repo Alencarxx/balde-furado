@@ -1,16 +1,20 @@
 <!doctype html>
 {#- O tema e o menu vêm do servidor: a página já nasce certa, sem piscar. #}
 {%- set tema = usuario.tema if usuario else tema_do_navegador %}
-<html lang="pt-BR"{% if tema in ("claro", "escuro") %} data-tema="{{ tema }}"{% endif %}{% if usuario and usuario.menu_recolhido %} data-menu="recolhido"{% endif %}>
+{%- set na_administracao = usuario and usuario.papel == "admin" and not usuario.trocar_senha %}
+<html lang="pt-BR"{% if tema in ("claro", "escuro") %} data-tema="{{ tema }}"{% endif %}{% if usuario and usuario.menu_recolhido %} data-menu="recolhido"{% endif %}{% if na_administracao %} data-area="admin"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="{{ {'claro': 'light', 'escuro': 'dark'}.get(tema, 'light dark') }}">
-  <title>{% block titulo %}Estanque{% endblock %}</title>
+  <title>{% if na_administracao %}Administração · {% endif %}{% block titulo %}Estanque{% endblock %}</title>
   <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/estilo.css">
+  {% if usuario and not usuario.trocar_senha %}<link rel="stylesheet" href="/static/suporte.css">{% endif %}
+  {% if na_administracao %}<link rel="stylesheet" href="/static/admin.css">{% endif %}
 </head>
 <body>
+  {% if na_administracao %}{% include "_faixa_admin.html" %}{% endif %}
   {% if usuario and not usuario.trocar_senha %}
   {% include "_menu.html" %}
   {% else %}

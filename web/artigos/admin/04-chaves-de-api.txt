@@ -1,0 +1,15 @@
+# Chaves de API
+resumo: Dar a um sistema da empresa acesso às análises, e revogar.
+tela: /admin | Abrir Empresas
+
+A chave permite que um sistema da empresa envie dados e consulte análises em /api/v1, sem usuário e senha. Ela dá acesso a todas as análises daquela empresa.
+
+## Criar
+
+Na página da empresa, em “Nova chave”, informe um nome que diga onde ela será usada e clique em “Criar chave”. A chave completa aparece uma única vez: copie e entregue por um canal seguro.
+
+## Acompanhar e revogar
+
+A lista mostra o começo da chave, a criação e o último uso. “Revogar”, com “Confirmo” marcado, desliga a chave na hora e não pode ser desfeito. Se uma chave vazar ou sair de uso, revogue e crie outra.
+
+Os detalhes dos pedidos estão em docs/api.md, no projeto.

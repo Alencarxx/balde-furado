@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Central de ajuda · Estanque{% endblock %}
+
+{% block conteudo %}
+{% set admin = usuario.papel == "admin" %}
+<div class="cabecalho">
+  <div>
+    <h1>Central de ajuda</h1>
+    <p class="texto-suave">Como usar o Estanque, tela por tela.
+      {% if not admin %}Não achou? <a href="/suporte">Abra um chamado</a>.{% endif %}</p>
+  </div>
+  {% if admin %}<a class="botao" href="/ajuda/artigos/novo">Novo artigo</a>{% endif %}
+</div>
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<form class="cartao busca-ajuda" method="get" action="/ajuda" role="search">
+  <label class="campo">Buscar na ajuda
+    <input type="search" name="q" value="{{ busca }}" maxlength="{{ max_busca }}" placeholder="Ex.: senha, planilha, risco">
+  </label>
+  <button class="botao-secundario">Buscar</button>
+</form>
+
+{% if achados is not none %}
+<section class="cartao">
+  <h2>{{ achados|length }} {{ "resultado" if achados|length == 1 else "resultados" }} para “{{ busca }}”</h2>
+  {% if achados %}
+  <ul class="artigos">
+    {% for a in achados %}
+    <li><a href="{{ a.endereco }}">{{ a.titulo }}</a><p class="texto-suave">{{ a.trecho }}</p></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="texto-suave">Tente outra palavra ou veja o índice.</p>
+  {% endif %}
+  <p><a href="/ajuda">Voltar ao índice</a></p>
+</section>
+{% else %}
+<div class="{{ 'grade dupla' if secoes|length > 1 else 'coluna' }}">
+  {% for secao in secoes %}
+  <section class="cartao">
+    <h2>{{ secao.titulo }}</h2>
+    <ol class="artigos">
+      {% for a in secao.artigos %}
+      <li><a href="{{ a.endereco }}">{{ a.titulo }}</a><p class="texto-suave">{{ a.resumo }}</p></li>
+      {% endfor %}
+      {% for a in secao.extras %}
+      <li><a href="{{ a.endereco }}">{{ a.titulo }}</a></li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+# Chamados
+resumo: A fila de suporte, respostas, notas internas, situação e prioridade.
+tela: /admin/chamados | Abrir Chamados
+
+## A fila
+
+Ela começa com os chamados não resolvidos: os mais urgentes primeiro e, entre iguais, quem espera há mais tempo. Filtre por situação, empresa e prioridade. O número no menu conta os chamados com novidade: abertos, respondidos ou encerrados pelo cliente desde a última vez que alguém da administração os abriu.
+
+## Responder
+
+Em “Responder ao cliente”, escreva a resposta, escolha a situação e clique em “Enviar ao cliente”. Para só mudar a situação, deixe a resposta em branco. O cliente vê as suas respostas assinadas como “Suporte do Estanque”, sem o seu nome.
+
+- Aberto: chegou e ainda não foi tratado.
+- Em andamento: está sendo tratado.
+- Aguardando cliente: falta uma resposta dele. Quando ele responder, volta para em andamento.
+- Resolvido: encerrado. Se o cliente responder, o chamado reabre.
+
+## Nota interna
+
+Use o quadro “Nota interna” para registrar o que só a administração deve ver. A nota não aparece para o cliente, não muda a data do chamado e não gera aviso.
+
+## Prioridade
+
+Baixa, normal, alta ou urgente. Serve para ordenar a fila; o cliente não vê.
+
+## Avisos por e-mail
+
+Se o site enviar e-mail, os administradores ativos (até cinco) são avisados de chamados novos e de respostas, e quem abriu o chamado é avisado das suas. O e-mail leva só o número e o link, nunca o texto. Depois de um aviso, outro só sai quando o chamado for aberto. Se o envio falhar, o chamado é salvo do mesmo jeito e a falha aparece na auditoria.
+
+Nunca peça a senha de ninguém por chamado.

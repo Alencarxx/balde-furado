@@ -2,6 +2,9 @@
    Os ícones são desenhos próprios, em traço, na cor do texto. #}
 {% set desenhos = {
   "painel": "M3 3h8v11H3z M14 3h7v6h-7z M14 12h7v9h-7z M3 17h8v4H3z",
+  "inicio": "M3 11l9-8 9 8 M5 10v11h14V10 M10 21v-6h4v6",
+  "chamados": "M4 5h16v11H9l-5 4z M8 9h8 M8 12h5",
+  "ajuda": "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700 M12 17v.01",
   "semana": "M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8.5 15.5l2.5 2.5 4.5-4.5",
   "risco": "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M2 21c0-4 3-6 7-6s7 2 7 6 M19.5 6v6 M19.5 16v.01",
   "resultados": "M3 3v18h18 M7 15l4-4 3 3 6-7 M15 7h5v5",
@@ -16,8 +19,9 @@
   "expandir": "M3 4h18v16H3z M9 4v16 M14 9l3 3-3 3",
   "abrir": "M4 6h16 M4 12h16 M4 18h16"
 } %}
+{% set avisos = novidades(request, usuario) %}
 {% macro icone(nome, classe="") %}<svg class="icone {{ classe }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{{ desenhos[nome] }}"/></svg>{% endmacro %}
-{% macro link(destino, nome_icone, texto, ativo) %}<a href="{{ destino }}"{% if ativo %} aria-current="page"{% endif %}>{{ icone(nome_icone) }}<span class="rotulo-menu">{{ texto }}</span></a>{% endmacro %}
+{% macro link(destino, nome_icone, texto, ativo) %}<a href="{{ destino }}"{% if ativo %} aria-current="page"{% endif %}>{{ icone(nome_icone) }}<span class="rotulo-menu">{{ texto }}</span>{% if destino in avisos %}<span class="novidade">{{ avisos[destino] }}<span class="so-leitor"> com novidade</span></span>{% endif %}</a>{% endmacro %}
 
 {% set caminho = request.url.path %}
 {% if usuario.papel == "admin" %}
@@ -37,10 +41,22 @@
       ("/simular", "simular", "Simular cliente", caminho.startswith("/simular"))])] %}
 {% endif %}
 
+{# Ajuda, suporte e atendimento, em bloco próprio. #}
+{% if usuario.papel == "admin" %}
+  {% set grupos = [("Atendimento", [
+    ("/admin/inicio", "inicio", "Início", caminho == "/admin/inicio"),
+    ("/admin/chamados", "chamados", "Chamados", caminho.startswith("/admin/chamados"))])] + grupos + [("Ajuda", [
+    ("/ajuda", "ajuda", "Central de ajuda", caminho.startswith("/ajuda"))])] %}
+{% else %}
+  {% set grupos = grupos + [("Ajuda", [
+    ("/ajuda", "ajuda", "Central de ajuda", caminho.startswith("/ajuda")),
+    ("/suporte", "chamados", "Suporte", caminho.startswith("/suporte"))])] %}
+{% endif %}
+
 <nav class="menu" aria-label="Principal">
   <div class="menu-topo">
     <a class="marca" href="/">{% include "_marca.html" %}<img class="marca-icone" src="/static/icone.svg" alt="Estanque" width="32" height="32"></a>
-    <button type="button" class="botao-secundario menu-abrir" aria-expanded="false" aria-controls="menu-itens">{{ icone("abrir") }}<span>Menu</span></button>
+    <button type="button" class="botao-secundario menu-abrir" aria-expanded="false" aria-controls="menu-itens">{{ icone("abrir") }}<span>Menu</span>{% if avisos %}<span class="novidade">{{ avisos.values()|sum }}<span class="so-leitor"> com novidade</span></span>{% endif %}</button>
   </div>
   <div class="menu-itens" id="menu-itens">
     {% for titulo, itens in grupos %}

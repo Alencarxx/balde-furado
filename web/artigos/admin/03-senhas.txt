@@ -1,0 +1,21 @@
+# Senhas
+resumo: Redefinir a senha de alguém e o que acontece com a sua.
+tela: /admin | Abrir Empresas
+
+Ninguém consegue ver a senha de outra pessoa: o sistema guarda só um resumo dela, que não pode ser revertido.
+
+## Redefinir a senha de um usuário
+
+1. Abra a empresa e clique em “Gerenciar” no usuário.
+2. Em “Senha”, marque “Confirmo” e clique em “Redefinir senha”.
+3. Copie a senha provisória, que aparece uma única vez, e entregue por um canal seguro.
+
+A pessoa é desconectada de todos os dispositivos e precisa escolher uma senha nova ao entrar. Antes de redefinir, confirme que o pedido veio mesmo dela.
+
+## Esqueci minha senha, por e-mail
+
+Só funciona se o site estiver configurado para enviar e-mail (variáveis SMTP_* e ESTANQUE_URL; o passo a passo está em docs/email-e-dominio.md, no projeto). Sem isso, a tela orienta a pedir uma senha nova ao administrador.
+
+## A sua conta de administrador
+
+Troque a sua senha em Configurações. Uma conta nova de administrador é criada no computador que tem o projeto, com o atalho criar-admin.bat (banco local) ou criar-admin-vercel.bat (site publicado).

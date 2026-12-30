@@ -1,0 +1,31 @@
+# Verificar e importar
+resumo: Encontrar os problemas de uma vez e gerar a análise.
+tela: /importar | Abrir Importar dados
+
+## Escolher os dados
+
+Para cada tabela (Histórico e Clientes atuais), escolha o arquivo ou cole as células. Para colar, selecione no Excel ou no Google Planilhas as células com a linha do cabeçalho, copie e abra “Ou cole as células”. Use uma das duas formas em cada tabela, não as duas.
+
+## Verificar arquivos
+
+O botão “Verificar arquivos” aceita uma tabela ou as duas e mostra tudo de uma vez:
+
+- “Impede a análise”: o que precisa ser corrigido, com a linha, a coluna, o valor e como corrigir.
+- “Atenção”: o que não bloqueia, mas vale conferir.
+- “O que há nos arquivos” e “O que dá para entregar”: quantos clientes há e se já dá para prever o risco.
+
+“Baixar planilha com os problemas marcados” devolve os seus dados com as células destacadas e comentadas.
+
+## Colunas com outros nomes
+
+Só o nome igual ao do modelo é usado sozinho. Para nomes parecidos, o Estanque sugere a correspondência. Confira a lista em “Correspondência de colunas” e escolha “Usar estas colunas e verificar de novo”.
+
+## Gerar análise
+
+A análise precisa das duas tabelas sem erros. Se algum valor foi lido de outro jeito (por exemplo, “sim” no lugar de 1), o sistema mostra antes; confira e clique em “Gerar análise” no fim do resultado. Ao terminar, o Painel abre.
+
+As planilhas e o texto colado não são guardados. Depois de corrigir um problema, selecione os arquivos de novo.
+
+## Análises anteriores
+
+No fim da tela ficam as análises mais recentes. “Apagar” remove a análise na hora, sem pedir confirmação.

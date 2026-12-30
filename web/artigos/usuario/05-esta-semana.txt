@@ -1,0 +1,25 @@
+# Esta semana e acompanhamento
+resumo: Quem contatar agora, responsável, prazo e histórico de contatos.
+tela: /esta-semana | Abrir Esta semana
+
+## A ordem da lista
+
+A lista usa a receita em risco: a receita mensal vezes o risco de cancelar em 60 dias. Primeiro vem quem está com o prazo vencido; depois, os dez maiores que ainda não foram contatados. Os já contatados ficam abaixo e os resolvidos saem da lista. “Só os meus” mostra apenas os clientes em que você é o responsável.
+
+## Marcar a situação
+
+Use “Marcar como contatado”, “Marcar como resolvido” ou “Desfazer contato”. A situação vale para a empresa inteira. Para trazer de volta um cliente resolvido, mude a situação em Clientes em risco.
+
+## Registrar um contato
+
+Em “Registrar contato”, escolha o canal (ligação, e-mail, reunião ou mensagem) e o resultado. A nota é opcional, com até 280 caracteres. Não escreva dados pessoais nela. Registrar um contato também marca o cliente como contatado.
+
+## Página do cliente
+
+Clique no código para ver os números dele, o motivo com os fatos, a ação sugerida e a linha do tempo. Ali você define o responsável (um usuário ativo da sua empresa) e o prazo. Só quem registrou um contato pode excluí-lo.
+
+A causa precisa ser confirmada com o cliente: o Estanque aponta sinais, não certezas.
+
+## Quando há uma análise nova
+
+O histórico de contatos, o responsável e o prazo continuam. Se você abrir um cliente de uma análise antiga, a tela avisa que há uma mais nova.

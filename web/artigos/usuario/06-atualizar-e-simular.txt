@@ -1,0 +1,23 @@
+# Atualizar e simular
+resumo: Rever o risco sem reenviar o histórico e testar um cliente.
+tela: /atualizar | Abrir Atualizar clientes
+
+## Atualizar clientes
+
+Depois de uma análise com previsão, basta enviar os clientes de hoje: o Estanque usa o modelo dessa análise. Escolha o arquivo ou cole as células, clique em “Verificar clientes” e depois em “Gerar análise atualizada”. O resultado é uma análise nova.
+
+O diagnóstico do histórico continua o da análise de origem. Passados 90 dias, o sistema avisa para reenviar o histórico em Importar dados.
+
+## Simular cliente
+
+Em Simular cliente, preencha os números de um cliente e clique em “Simular”. Aparecem:
+
+- o risco de cancelar em 60 dias e a receita em risco;
+- o principal sinal e o que fazer;
+- “O que muda se”: como o risco estimado varia com algumas mudanças.
+
+Nada é salvo. É uma estimativa, não uma causa: fazer a mudança na vida real não garante que o risco caia.
+
+## Se a tela disser que falta o modelo
+
+As duas funções precisam de uma análise com previsão, que exige pelo menos 30 clientes que cancelaram e 30 que ficaram no histórico.

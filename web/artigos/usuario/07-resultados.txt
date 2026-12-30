@@ -1,0 +1,23 @@
+# Resultados
+resumo: Acompanhar a evolução e conferir se a previsão acertou.
+tela: /resultados | Abrir Resultados
+
+## Evolução
+
+A partir de duas análises, aparecem os gráficos de receita em risco, receita mensal e clientes, e uma tabela análise por análise, com até 24 das mais recentes.
+
+## Conferir a previsão
+
+O certo é conferir 60 dias depois da análise. Abra “Conferir” na linha da análise.
+
+1. Baixe o modelo preenchido, que já traz os códigos daquela análise.
+2. Na coluna cancelou, escreva 1 para quem cancelou nos 60 dias depois da análise e 0 para quem continuou. Linha em branco conta como sem resultado.
+3. Envie o arquivo e clique em “Conferir”.
+
+## O que você recebe
+
+Quantos clientes foram comparados, quantos cancelaram, a receita mensal perdida, quantos dos de maior risco de fato cancelaram (comparado com escolher ao acaso) e o cancelamento por faixa de risco.
+
+Com menos de 10 cancelamentos ou menos de 10 que ficaram, não dá para concluir. Enviar outro arquivo substitui o resultado anterior. Guardamos só os totais, não o arquivo.
+
+Se a sua equipe agiu e segurou clientes apontados, a previsão parece errar mais do que errou.

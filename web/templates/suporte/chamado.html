@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "suporte/_nomes.html" import situacao, aviso_de_sigilo %}
+{% block titulo %}Chamado {{ chamado.id }} · Estanque{% endblock %}
+
+{% block conteudo %}
+{% set base = "/suporte/" ~ chamado.id %}
+{% set resolvido = chamado.situacao == "resolvido" %}
+<div class="coluna">
+<div class="cabecalho">
+  <div>
+    <h1 class="assunto">{{ chamado.assunto }}</h1>
+    <p class="texto-suave">Chamado {{ chamado.id }} · {{ categorias.get(chamado.categoria, chamado.categoria) }} · {{ situacao(chamado.situacao, situacoes) }}</p>
+  </div>
+  <a class="botao-secundario" href="/suporte">Voltar ao suporte</a>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<section class="cartao">
+  <h2>Conversa</h2>
+  <ol class="conversa">
+    <li class="mensagem">
+      <p class="mensagem-autor"><strong>{{ chamado.nome }}</strong> <span class="texto-suave">{{ chamado.criado_em }}</span></p>
+      <p class="mensagem-texto">{{ chamado.descricao }}</p>
+    </li>
+    {% for m in mensagens %}
+    <li class="mensagem{{ ' mensagem-suporte' if m.papel == 'admin' }}">
+      <p class="mensagem-autor"><strong>{{ "Suporte do Estanque" if m.papel == "admin" else m.nome }}</strong> <span class="texto-suave">{{ m.criado_em }}</span></p>
+      <p class="mensagem-texto">{{ m.texto }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="cartao">
+  <h2>Responder</h2>
+  {% if resolvido %}<p class="texto-suave">Este chamado está resolvido. Responder o reabre.</p>{% endif %}
+  {{ aviso_de_sigilo() }}
+  <form method="post" action="{{ base }}/responder">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Resposta
+      <textarea name="texto" rows="5" maxlength="{{ max_texto }}" required>{{ digitado }}</textarea>
+    </label>
+    <button class="botao">Enviar resposta</button>
+  </form>
+</section>
+
+{% if not resolvido %}
+<section class="cartao">
+  <h2>Encerrar</h2>
+  <p class="texto-suave">Se o assunto já foi resolvido, encerre o chamado.</p>
+  <form method="post" action="{{ base }}/encerrar">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <button class="botao-secundario">Encerrar chamado</button>
+  </form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

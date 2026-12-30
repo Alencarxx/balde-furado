@@ -1,0 +1,8 @@
+{# Peças comuns às telas de chamados. #}
+{% macro situacao(valor, situacoes) %}<span class="etiqueta situacao situacao-{{ valor }}">{{ situacoes[valor] }}</span>{% endmacro %}
+
+{% macro aviso_de_sigilo() %}
+<p class="aviso" role="note"><strong>Não cole senhas, chaves de API nem dados pessoais</strong> (nome, e-mail,
+  telefone, CPF ou informações de saúde de qualquer pessoa). Para falar de um cliente, use o código dele.
+  A equipe de suporte nunca pede a sua senha.</p>
+{% endmacro %}

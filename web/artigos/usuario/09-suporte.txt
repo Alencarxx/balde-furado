@@ -1,0 +1,28 @@
+# Pedir suporte
+resumo: Abrir um chamado, acompanhar a resposta e encerrar.
+tela: /suporte | Abrir Suporte
+
+## Abrir um chamado
+
+Em Suporte, escolha a categoria, escreva o assunto e descreva o que aconteceu: o que você tentou fazer, o que apareceu na tela e desde quando. Não há anexos.
+
+Não cole senhas, chaves de API nem dados pessoais. Para falar de um cliente, use o código dele.
+
+## Acompanhar
+
+A lista mostra os chamados da sua empresa: todos os usuários dela veem e podem responder. As situações são:
+
+- Aberto: ainda não começou a ser tratado.
+- Em andamento: a equipe está tratando.
+- Aguardando cliente: a equipe precisa de uma resposta sua.
+- Resolvido: encerrado.
+
+Quando há resposta ou mudança de situação, o menu Suporte mostra um número. Ele some quando alguém da empresa abre o chamado. Se o site enviar e-mail, quem abriu o chamado também recebe um aviso, sem o texto da resposta.
+
+## Responder e encerrar
+
+Abra o chamado para responder. Se o assunto foi resolvido, use “Encerrar chamado”. Responder a um chamado resolvido o reabre.
+
+## Limites
+
+Cada usuário pode abrir até 5 chamados e enviar até 20 respostas por hora. O assunto vai até 120 caracteres; a descrição e as respostas, até 4.000.

@@ -45,7 +45,7 @@ def test_sem_sessao_vai_para_entrar(cliente_http):
 
 
 def test_inicio_por_papel_e_senha_provisoria(cliente_http, criar_usuario, entrar_como):
-    for id_, destino in [(criar_usuario("adm@a.com"), "/admin"),
+    for id_, destino in [(criar_usuario("adm@a.com"), "/admin/inicio"),
                          (criar_usuario("c@a.com", "Acme"), "/painel"),
                          (criar_usuario("n@a.com", "Acme", trocar_senha=1), "/trocar-senha")]:
         entrar_como(id_)

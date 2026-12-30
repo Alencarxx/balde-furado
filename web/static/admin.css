@@ -1,0 +1,55 @@
+/* Só para o administrador: cor de destaque própria e a faixa "Administração".
+   Os pares claro e escuro passam em 4,5:1 (tests/test_suporte_ajuda.py confere). */
+:root[data-area="admin"] {
+  --azul: light-dark(#7c4dbb, #a985e0);
+  --acao: light-dark(#6a3aa6, #bd9df0);
+  --destaque: light-dark(#f1eafa, #2b1e3f);
+  --sobre-acao: light-dark(#ffffff, #170d27);
+  --faixa-admin: light-dark(#4f2784, #5a2f95);
+  --sobre-faixa-admin: #ffffff;
+  --altura-faixa: 2.25rem;
+  scroll-padding-top: var(--altura-faixa);
+}
+
+.faixa-admin {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  height: var(--altura-faixa);
+  padding: 0 .75rem;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--faixa-admin);
+  color: var(--sobre-faixa-admin);
+  font-size: .9rem;
+  /* Listras na borda: a área se reconhece mesmo sem perceber a cor. */
+  border-bottom: 4px solid transparent;
+  border-image: repeating-linear-gradient(135deg, #ffd166 0 8px, #191919 8px 16px) 4;
+}
+.faixa-admin strong { letter-spacing: .08em; text-transform: uppercase; }
+.faixa-admin svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (min-width: 52rem) {
+  :root[data-area="admin"] .menu { top: var(--altura-faixa); }
+}
+
+@media (forced-colors: active) {
+  .faixa-admin { border-bottom: 4px solid CanvasText; border-image: none; }
+}
+
+@media print {
+  .faixa-admin { display: none; }
+}

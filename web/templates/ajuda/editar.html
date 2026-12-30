@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}{{ "Editar artigo" if artigo else "Novo artigo" }} · Ajuda · Estanque{% endblock %}
+
+{% block conteudo %}
+<div class="leitura">
+<div class="cabecalho">
+  <h1>{{ "Editar artigo" if artigo else "Novo artigo" }}</h1>
+  <a class="botao-secundario" href="{{ artigo.endereco if artigo else '/ajuda' }}">Cancelar</a>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+
+<form class="cartao" method="post" action="{{ '/ajuda/artigos/' ~ artigo.id if artigo else '/ajuda/artigos' }}">
+  <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+  <label class="campo">Título
+    <input name="titulo" value="{{ valores.titulo or '' }}" maxlength="{{ max_titulo }}" autocomplete="off" required>
+  </label>
+  <label class="campo">Quem pode ler
+    <select name="publico" class="curto">
+      {% for valor, nome in publicos.items() %}<option value="{{ valor }}"{% if valores.publico == valor %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="campo">Texto
+    <textarea name="texto" rows="16" maxlength="{{ max_texto }}" required>{{ valores.texto or '' }}</textarea>
+    <small class="texto-suave">Texto simples: HTML aparece como foi digitado. Deixe uma linha em branco entre os
+      parágrafos. Comece a linha com “## ” para um subtítulo, “- ” para uma lista ou “1. ” para uma lista numerada.</small>
+  </label>
+  <button class="botao">Salvar artigo</button>
+</form>
+
+{% if artigo %}
+<section class="cartao">
+  <h2>Apagar</h2>
+  <form method="post" action="/ajuda/artigos/{{ artigo.id }}/apagar">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <p><label><input type="checkbox" name="confirmo" value="sim" required> Confirmo</label></p>
+    <button class="botao-perigo">Apagar artigo</button>
+  </form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

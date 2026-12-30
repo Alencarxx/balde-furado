@@ -1,0 +1,76 @@
+/* Suporte, central de ajuda e o aviso de novidade no menu. Cores e botões vêm de estilo.css. */
+.novidade {
+  display: inline-block;
+  flex: none;
+  min-width: 1.35rem;
+  padding: 0 .4rem;
+  border-radius: 999px;
+  background: var(--acao);
+  color: var(--sobre-acao);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.35rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.menu .menu-itens a .novidade { margin-left: auto; }
+.menu .menu-abrir .novidade { background: var(--superficie); color: var(--texto); border: 1px solid var(--acao); }
+
+@media (min-width: 52rem) {
+  /* Menu recolhido: o número fica sobre o ícone. */
+  :root[data-menu="recolhido"] .menu .menu-itens a { position: relative; }
+  :root[data-menu="recolhido"] .menu .menu-itens a .novidade {
+    position: absolute;
+    top: 0;
+    right: .15rem;
+    min-width: 1.1rem;
+    padding: 0 .25rem;
+    font-size: .65rem;
+    line-height: 1.1rem;
+  }
+}
+
+.tabela .assunto { min-width: 14rem; overflow-wrap: anywhere; }
+/* No celular, situação e prioridade vão para baixo do assunto, sem rolar de lado. */
+.so-estreito { display: none; }
+@media (width < 40rem) {
+  .chamados .so-largo { display: none; }
+  .chamados .so-estreito { display: block; margin: .35rem 0 0; }
+  .chamados th, .chamados td { padding-inline: .4rem; }
+  .chamados .assunto { min-width: 12rem; }
+}
+h1.assunto { overflow-wrap: anywhere; }
+.situacao-aberto, .prioridade-urgente { border-width: 2px; border-color: var(--perigo); font-weight: 600; }
+.situacao-em_andamento, .prioridade-alta { border-color: var(--atencao); }
+.situacao-aguardando_cliente { border-style: dashed; }
+.situacao-resolvido { border-color: var(--ok); }
+
+.conversa { margin: 0; padding: 0; list-style: none; }
+.mensagem {
+  margin-bottom: .75rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.mensagem:last-child { margin-bottom: 0; }
+.mensagem p { margin: 0 0 .25rem; }
+.mensagem .mensagem-texto { margin: 0; white-space: pre-wrap; }
+.mensagem-suporte { border-left: 4px solid var(--acao); background: var(--destaque); }
+.mensagem-interna { border: 2px dashed var(--atencao); }
+.cartao-interno { border: 2px dashed var(--atencao); }
+
+.leitura { max-width: 48rem; }
+.artigo { overflow-wrap: anywhere; }
+.artigo h2 { margin-top: 1.25rem; }
+.artigo h2:first-child { margin-top: 0; }
+.artigo ul, .artigo ol { margin: 0 0 .75rem; padding-left: 1.4rem; }
+.artigo li { margin-bottom: .3rem; }
+.artigos { margin: 0; padding-left: 1.4rem; }
+.artigos li { margin-bottom: .6rem; }
+.artigos li p { margin: 0; font-size: .9rem; }
+.artigos a[aria-current="page"] { font-weight: 600; text-decoration: none; color: var(--texto); }
+.busca-ajuda { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.busca-ajuda .campo { flex: 1 1 16rem; margin: 0; }
+.vizinhos { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-bottom: 1.25rem; }
+.vizinhos .proximo { margin-left: auto; text-align: right; }

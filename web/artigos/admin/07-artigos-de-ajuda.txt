@@ -1,0 +1,20 @@
+# Artigos de ajuda
+resumo: Escrever, editar e apagar os seus próprios artigos.
+tela: /ajuda/artigos/novo | Escrever um artigo
+
+Os manuais que vêm com o sistema não são editados pela tela. Você pode acrescentar artigos seus.
+
+## Criar e editar
+
+Na Central de ajuda, clique em “Novo artigo”. Informe o título, quem pode ler e o texto:
+
+- Todos: aparece no manual do usuário e também para você.
+- Só administradores: aparece no manual do administrador. O cliente não vê nem encontra na busca.
+
+O texto é simples. Deixe uma linha em branco entre os parágrafos. Comece a linha com “## ” para um subtítulo, “- ” para uma lista ou “1. ” para uma lista numerada. HTML não é interpretado.
+
+## Apagar
+
+Abra o artigo, clique em “Editar artigo”, marque “Confirmo” e clique em “Apagar artigo”. Não há como desfazer.
+
+O limite é de 200 artigos, com até 120 caracteres no título e 20.000 no texto.

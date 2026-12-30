@@ -1,0 +1,17 @@
+# Empresas
+resumo: Criar, renomear, desativar e ativar empresas.
+tela: /admin | Abrir Empresas
+
+Cada empresa vê apenas as próprias análises e chamados. Na administração você vê quantas análises cada uma tem, nunca o conteúdo delas.
+
+## Criar
+
+Em Empresas, informe o nome em “Nova empresa” e clique em “Criar empresa”. O nome não pode repetir. A página da empresa abre em seguida, para criar os usuários e as chaves.
+
+## Renomear
+
+Na página da empresa, altere o nome e clique em “Salvar nome”.
+
+## Desativar e ativar
+
+Desativar exige marcar “Confirmo”. Ao desativar, as sessões são encerradas e ninguém da empresa consegue entrar; as chaves de API deixam de funcionar. Nada é apagado. “Ativar empresa” devolve o acesso, e as pessoas entram de novo com as mesmas senhas.

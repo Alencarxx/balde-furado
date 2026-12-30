@@ -1,0 +1,30 @@
+# Ler o painel
+resumo: O que significam os números, os gráficos e a confiança na previsão.
+tela: /painel | Abrir o painel
+
+## Os quatro números
+
+- Receita mensal: a soma dos clientes atuais.
+- Receita em risco: quanto da receita mensal está ameaçado, segundo a previsão. Cada cliente pesa a receita dele vezes o risco de cancelar.
+- Clientes atuais: quantos vieram na última lista.
+- Taxa histórica de cancelamento: quantos do histórico cancelaram.
+
+## Os gráficos
+
+“Receita em risco por furo” agrupa o risco pelo sinal principal de cada cliente: baixo uso, implantação, suporte, pagamento ou satisfação. O furo é o sinal mais associado ao risco, não a prova da causa.
+
+“Cancelamento por tempo de casa” mostra, no histórico, que parte de cada faixa cancelou. Em cada gráfico, “Ver tabela” mostra os mesmos números em tabela.
+
+## Confiança na previsão
+
+Mostra o resultado do teste do modelo: quantos dos clientes apontados como de maior risco cancelaram de fato, comparado com a média e com uma regra simples.
+
+## Clientes em risco
+
+Abaixo ficam os dez clientes com maior receita em risco. A lista completa está em Clientes em risco, com busca, filtro por furo e por situação, ordenação pelo título da coluna e “Baixar CSV”. Clique no código para abrir a página do cliente. Listas muito grandes mostram os primeiros na tela e todos no CSV.
+
+## Outras análises e relatório
+
+Se houver mais de uma análise, escolha qual ver no campo “Análise”. “Relatório para a diretoria” monta uma página para imprimir ou salvar em PDF.
+
+Sem previsão por cliente (menos de 30 cancelamentos ou de 30 que ficaram), o Painel mostra só o diagnóstico do histórico.

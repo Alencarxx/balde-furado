@@ -1,0 +1,21 @@
+# Conta e senha
+resumo: Nome, e-mail, senha, aparência e dispositivos conectados.
+tela: /configuracoes | Abrir Configurações
+
+## Configurações
+
+- Seus dados: troque o seu nome.
+- E-mail: informe o novo e-mail e a senha atual. Os outros dispositivos saem da conta.
+- Senha: informe a atual e a nova, com 12 caracteres ou mais. Os outros dispositivos saem da conta.
+- Aparência: tema claro, escuro ou o mesmo do computador.
+- Dispositivos conectados: “Sair dos outros dispositivos” mantém só o que você está usando.
+
+## Esqueci minha senha
+
+Na tela de entrar, clique em “Esqueci minha senha”. Se o site envia e-mail, você recebe um link que vale por 30 minutos e funciona uma vez. Se não envia, a tela avisa: peça uma senha nova ao administrador.
+
+## Entrar e sair
+
+A sessão dura 8 horas. Depois de cinco senhas erradas, aguarde 15 minutos antes de tentar de novo. Em computador de outra pessoa, use “Sair”, no menu.
+
+Ninguém do suporte precisa da sua senha. Não a envie por chamado, e-mail ou mensagem.

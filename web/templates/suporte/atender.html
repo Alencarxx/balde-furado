@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "suporte/_nomes.html" import situacao %}
+{% block titulo %}Chamado {{ chamado.id }} · Estanque{% endblock %}
+
+{% block conteudo %}
+{% set base = "/admin/chamados/" ~ chamado.id %}
+<div class="coluna">
+<div class="cabecalho">
+  <div>
+    <h1 class="assunto">{{ chamado.assunto }}</h1>
+    <p class="texto-suave">Chamado {{ chamado.id }} · {{ categorias.get(chamado.categoria, chamado.categoria) }} · {{ situacao(chamado.situacao, situacoes) }}
+      <span class="etiqueta prioridade-{{ chamado.prioridade }}">Prioridade {{ prioridades[chamado.prioridade]|lower }}</span></p>
+  </div>
+  <a class="botao-secundario" href="/admin/chamados">Voltar à fila</a>
+</div>
+{% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="aviso aviso-ok" role="status">{{ aviso }}</p>{% endif %}
+
+<dl class="ficha">
+  <div><dt>Empresa</dt><dd><a href="/admin/empresas/{{ chamado.empresa_id }}">{{ chamado.empresa }}</a></dd></div>
+  <div><dt>Aberto por</dt><dd>{{ chamado.nome }} ({{ chamado.email }})</dd></div>
+  <div><dt>Aberto em</dt><dd>{{ chamado.criado_em }}</dd></div>
+</dl>
+
+<section class="cartao">
+  <h2>Conversa</h2>
+  <ol class="conversa">
+    <li class="mensagem">
+      <p class="mensagem-autor"><strong>{{ chamado.nome }}</strong> <span class="texto-suave">{{ chamado.criado_em }}</span></p>
+      <p class="mensagem-texto">{{ chamado.descricao }}</p>
+    </li>
+    {% for m in mensagens %}
+    <li class="mensagem{{ ' mensagem-interna' if m.interna else ' mensagem-suporte' if m.papel == 'admin' }}">
+      <p class="mensagem-autor">{% if m.interna %}<span class="etiqueta">Nota interna: o cliente não vê</span> {% endif %}<strong>{{ m.nome }}</strong> <span class="texto-suave">{{ m.criado_em }}</span></p>
+      <p class="mensagem-texto">{{ m.texto }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="cartao">
+  <h2>Responder ao cliente</h2>
+  <form method="post" action="{{ base }}/responder">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Resposta (o cliente vê)
+      <textarea name="texto" rows="6" maxlength="{{ max_texto }}">{{ digitado.texto or '' }}</textarea>
+      <small class="texto-suave">Deixe em branco para só mudar a situação. Não peça nem escreva senhas.</small>
+    </label>
+    <label class="campo">Situação
+      <select name="situacao" class="curto">
+        {% set escolhida = digitado.situacao or chamado.situacao %}
+        {% for valor, nome in situacoes.items() %}<option value="{{ valor }}"{% if valor == escolhida %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="botao">Enviar ao cliente</button>
+  </form>
+</section>
+
+<section class="cartao cartao-interno">
+  <h2>Nota interna</h2>
+  <p class="texto-suave">Só a administração vê. Não muda a situação nem avisa o cliente.</p>
+  <form method="post" action="{{ base }}/nota">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <label class="campo">Nota
+      <textarea name="nota" rows="3" maxlength="{{ max_texto }}" required>{{ digitado.nota or '' }}</textarea>
+    </label>
+    <button class="botao-secundario">Salvar nota interna</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Prioridade</h2>
+  <p class="texto-suave">Organiza a fila. O cliente não vê.</p>
+  <form class="acoes" method="post" action="{{ base }}/prioridade">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <select name="prioridade" aria-label="Prioridade" class="curto">
+      {% for valor, nome in prioridades.items() %}<option value="{{ valor }}"{% if valor == chamado.prioridade %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+    </select>
+    <button class="botao-secundario">Salvar prioridade</button>
+  </form>
+</section>
+</div>
+{% endblock %}

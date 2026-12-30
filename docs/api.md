@@ -71,6 +71,22 @@ A resposta é **201**. Guarde o `id` devolvido para consultar o relatório. Com 
 
 Quando há previsão, `relatorio.previsao` contém `mrr_em_risco`, `furos`, `clientes` e `qualidade`. Cada cliente tem código, risco de cancelamento em 60 dias, receita mensal, receita em risco, principal motivo estimado e ação sugerida. Taxas e riscos vão de 0 a 1. Valores monetários estão em reais. Leia `aviso` antes de usar a previsão.
 
+Cada cliente pode trazer `fatos`: até três dados dele que ajudam a explicar o risco, o do furo principal primeiro. Cada item é uma lista com o tipo seguido dos números, por exemplo `[["acessos", 95, 38], ["faturas", 3], ["licencas", 4, 20]]`. São dados, não a causa confirmada. A lista pode vir vazia. Análises antigas não têm o campo, e na Vercel os clientes de menor receita em risco podem ficar sem ele quando o relatório é grande demais para uma resposta.
+
+| Tipo | Números | Significado |
+| --- | --- | --- |
+| `acessos` | antes, agora | Os acessos caíram entre os 30 dias anteriores e os últimos 30 |
+| `licencas` | em uso, contratadas | Há licenças sem uso |
+| `sem_acesso` | nenhum | Sem acesso nos últimos 60 dias |
+| `por_licenca` | acessos, contratadas | Acessos nos últimos 30 dias para o número de licenças |
+| `funcionalidades` | quantas | Funcionalidades usadas |
+| `implantacao` | nenhum | Implantação não concluída |
+| `chamados_abertos` | quantos | Chamados em aberto |
+| `chamados_90d` | quantos | Chamados nos últimos 90 dias |
+| `faturas` | quantas | Faturas atrasadas nos últimos 90 dias |
+| `nota` | nota | Nota de satisfação baixa ou mediana (abaixo de 9) |
+| `sem_nota` | nenhum | O cliente não tem nota de satisfação |
+
 ## Listar, consultar e apagar com curl
 
 Troque o número 1 pelo identificador recebido. O último comando apaga a análise da empresa, inclusive no painel.

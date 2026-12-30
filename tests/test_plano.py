@@ -13,7 +13,9 @@ def plano(con, criar_usuario, entrar_como):
     outro = criar_usuario("b@teste.com", "Beta")
     empresa, beta = [r[0] for r in con.execute("SELECT id FROM empresas ORDER BY id").fetchall()]
     dados = relatorio_demonstracao()
-    dados["previsao"]["clientes"][0].update(cliente_id="Alvo", furo_principal="Suporte", chamados_abertos=3)
+    alvo = dados["previsao"]["clientes"][0]
+    alvo.update(cliente_id="Alvo", furo_principal="Suporte", chamados_abertos=3)
+    del alvo["fatos"]  # como nas análises antigas
     primeira = analises.salvar(con, empresa, "api", dados)
     segunda = analises.salvar(con, empresa, "arquivo", dados)
     alheia = analises.salvar(con, beta, "api", dados)

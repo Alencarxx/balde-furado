@@ -1,4 +1,5 @@
 """Do par de tabelas ao relatório em JSON usado pelo painel e pela API."""
+import json
 import os
 
 import pandas as pd
@@ -11,6 +12,9 @@ NA_VERCEL = bool(os.environ.get("VERCEL"))
 MAX_LINHAS = 10_000 if NA_VERCEL else 50_000
 MAX_CORPO_MB = 4 if NA_VERCEL else 20
 PRAZO_MODELO_DIAS = 90  # depois disso, peça o histórico de novo
+# A API devolve o relatório inteiro. Acima deste tamanho de clientes, os de menor
+# receita em risco ficam sem os fatos (a tela mostra o texto geral do motivo).
+MAX_BYTES_CLIENTES = 4_400_000 if NA_VERCEL else None
 
 
 def _registros(df: pd.DataFrame) -> list[dict]:
@@ -18,12 +22,28 @@ def _registros(df: pd.DataFrame) -> list[dict]:
     return df.astype(object).where(df.notna(), None).to_dict("records")
 
 
+def _bytes(dado) -> int:
+    """Quanto o dado ocupa na resposta da API."""
+    return len(json.dumps(dado, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "replace"))
+
+
+def _caber(clientes: list[dict], limite: int | None) -> list[dict]:
+    """Garante o limite mesmo com códigos longos: tira fatos do fim da lista."""
+    if limite:
+        total = sum(_bytes(c) + 1 for c in clientes)
+        for cliente in reversed(clientes):
+            if total <= limite:
+                break
+            total -= _bytes({"fatos": cliente.pop("fatos")}) - 1
+    return clientes
+
+
 def _previsao(modelo: dict, atuais: pd.DataFrame, qualidade: dict) -> dict:
     analise = analisar_com(modelo, atuais)
     return {
         "mrr_em_risco": float(analise["mrr_em_risco"].sum()),
         "furos": _registros(resumo_por_furo(analise)),
-        "clientes": _registros(analise),
+        "clientes": _caber(_registros(analise), MAX_BYTES_CLIENTES),
         "qualidade": qualidade,
     }
 

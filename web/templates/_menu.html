@@ -29,7 +29,7 @@
     ("Acompanhar", [
       ("/painel", "painel", "Painel", caminho == "/painel"),
       ("/esta-semana", "semana", "Esta semana", caminho == "/esta-semana"),
-      ("/clientes", "risco", "Clientes em risco", caminho == "/clientes"),
+      ("/clientes", "risco", "Clientes em risco", caminho in ("/clientes", "/cliente")),
       ("/resultados", "resultados", "Resultados", caminho.startswith("/resultados"))]),
     ("Dados", [
       ("/importar", "importar", "Importar dados", caminho.startswith("/importar")),

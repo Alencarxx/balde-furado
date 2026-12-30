@@ -377,21 +377,21 @@ def test_esta_semana(cliente_http, con, empresa, relatorio):
     def secoes():
         texto = cliente_http.get("/esta-semana").text
         contatar, _, contatados = texto.partition("Já contatados")
-        na_lista = lambda parte: [c for c in codigos if f"<h3>{c}</h3>" in parte]
+        na_lista = lambda parte: [c for c in codigos if f">{c}</a></h3>" in parte]
         return texto, na_lista(contatar), na_lista(contatados)
 
     texto, contatar, contatados = secoes()
     assert contatar == codigos[:10] and contatados == []
     assert "receita em risco" in texto and "O que fazer:" in texto and "Há mais 20 sem contato" in texto
-    assert [texto.index(f"<h3>{c}</h3>") for c in codigos[:10]] == sorted(
-        texto.index(f"<h3>{c}</h3>") for c in codigos[:10])
+    assert [texto.index(f">{c}</a></h3>") for c in codigos[:10]] == sorted(
+        texto.index(f">{c}</a></h3>") for c in codigos[:10])
 
     r = _marcar(cliente_http, csrf, analise, 0, "contatado")
     assert r.status_code == 303 and r.headers["location"] == "/esta-semana"
     _marcar(cliente_http, csrf, analise, 1, "resolvido")
     texto, contatar, contatados = secoes()
     assert contatar == codigos[2:12] and contatados == [codigos[0]]
-    assert f"<h3>{codigos[1]}</h3>" not in texto and "1 resolvido fora da lista" in texto
+    assert f">{codigos[1]}</a></h3>" not in texto and "1 resolvido fora da lista" in texto
     assert "Contatado em " in texto
 
     _marcar(cliente_http, csrf, analise, 0, "nenhuma")

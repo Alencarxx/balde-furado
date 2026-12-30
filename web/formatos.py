@@ -2,6 +2,8 @@
 import csv
 import io
 
+from estanque.fatos import frases
+
 INICIO_DE_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
 # A Vercel limita cada resposta a 4,5 MB. Com estes tetos, a lista de clientes
@@ -59,6 +61,10 @@ SINAIS = {
 
 
 def motivo(c: dict) -> str:
+    """Até três fatos do cliente. Análises antigas não os têm e ficam com o texto geral."""
+    fatos = frases(c.get("fatos"))
+    if fatos:
+        return ". ".join(fatos) + "."
     if c.get("motivo"):
         return str(c["motivo"])[:200]
     campos = {
@@ -111,12 +117,12 @@ def csv_em_partes(clientes: list[dict], por_parte: int = 500, *, situacoes=None)
     saida = io.StringIO()
     escritor = csv.writer(saida, delimiter=";")
     escritor.writerow(["Cliente", "Risco (%)", "Receita mensal", "Receita em risco",
-                       "Furo principal", "Ação sugerida", "Situação"])
+                       "Furo principal", "Motivo", "Ação sugerida", "Situação"])
     codificacao = "utf-8-sig"  # o BOM vai só no primeiro pedaço
     for posicao, c in enumerate(clientes, 1):
         escritor.writerow([
             _texto_seguro(c["cliente_id"]), _decimal(c["risco"] * 100, 1), _decimal(c["mrr"]),
-            _decimal(c["mrr_em_risco"]), _texto_seguro(c["furo_principal"]),
+            _decimal(c["mrr_em_risco"]), _texto_seguro(c["furo_principal"]), _texto_seguro(motivo(c)),
             _texto_seguro(c["acao_sugerida"]), situacoes.get(str(c["cliente_id"]), "nenhuma"),
         ])
         if posicao % por_parte == 0:

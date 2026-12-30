@@ -34,12 +34,19 @@ Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 | N3 | Simular um cliente por formulário | Testa uma conta e vê o que muda o risco |
 | A3 | Lista "quem atender esta semana" | Começa o dia pelo que vale mais |
 
-## 3. Agir sobre o risco (Próximo)
+## 3. Agir sobre o risco
+
+Prontos, falta validar com cliente:
 
 | # | Item | O cliente ganha |
 |---|---|---|
 | A1 | Motivo com números do cliente ("acessos caíram 60%") | Sabe o que dizer na ligação |
 | A2 | Responsável, prazo e histórico de contatos por cliente | O time não esquece nem duplica contato |
+
+Próximos:
+
+| # | Item | O cliente ganha |
+|---|---|---|
 | A4 | Receita preservada: contatados que ficaram, comparados com os não contatados | Prova o retorno, com o aviso de que comparação sem sorteio não demonstra causa |
 | A5 | Resumo semanal por e-mail | Volta ao sistema sem precisar lembrar |
 

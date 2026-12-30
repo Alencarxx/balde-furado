@@ -449,3 +449,24 @@ form[aria-busy] button { opacity: .6; pointer-events: none; }
   .tabela th, .tabela td { padding: 4pt; overflow-wrap: anywhere; }
   tr { break-inside: avoid; }
 }
+
+/* Acompanhamento: responsável, prazo e contatos */
+.etiqueta-vencido { background: var(--perigo); border-color: var(--perigo); color: var(--sobre-perigo); white-space: normal; }
+.cartao-vencido { border-left: 4px solid var(--perigo); }
+.codigo-cliente { overflow-wrap: anywhere; min-width: 0; }
+.dono { font-size: .85rem; margin: .4rem 0; }
+.motivo { margin: .3rem 0 0; color: var(--texto-suave); font-size: .85rem; }
+select.curto { width: auto; }
+.filtro-dono { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.filtro-dono a { padding: .35rem .9rem; border: 1px solid var(--eixo); border-radius: 999px; background: var(--superficie); color: var(--texto); text-decoration: none; }
+.filtro-dono a[aria-current="page"] { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); font-weight: 600; }
+.registrar { margin-top: .75rem; }
+.registrar summary, .linha-do-tempo summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
+.registrar form { margin-top: .75rem; }
+.linha-do-tempo { margin: 0; padding: 0; list-style: none; }
+.linha-do-tempo li { padding: 0 0 1rem 1rem; border-left: 2px solid var(--eixo); overflow-wrap: anywhere; }
+.linha-do-tempo li:last-child { padding-bottom: 0; }
+.linha-do-tempo p { margin: 0 0 .25rem; }
+.linha-do-tempo .nota { white-space: pre-wrap; color: var(--texto-suave); }
+.linha-do-tempo summary { color: var(--texto-suave); font-weight: 400; }
+@media print { .tabela a { color: inherit; text-decoration: none; } }

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_contato.html" import formulario_de_contato %}
+{% block titulo %}Cliente {{ codigo }} | Estanque{% endblock %}
+
+{% block conteudo %}
+{% set aqui = "analise=" ~ analise_id ~ "&linha=" ~ linha %}
+{% set vencido = acompanhamento and acompanhamento.vencido and situacao != "resolvido" %}
+<div class="cabecalho">
+  <div>
+    <h1 class="codigo-cliente">Cliente {{ codigo }}</h1>
+    <p class="texto-suave">Números da análise de {{ descricao }}</p>
+  </div>
+  <div class="acoes">
+    <a class="botao-secundario" href="/clientes?analise={{ analise_id }}#linha-{{ linha }}">Clientes em risco</a>
+    <a class="botao-secundario" href="/esta-semana">Esta semana</a>
+  </div>
+</div>
+
+{% if erro %}<p class="aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+{% if nova %}
+<p class="aviso" role="note">Há uma análise mais nova.
+  {% if nova.endereco %}<a href="{{ nova.endereco }}">Ver os números atuais deste cliente</a>.
+  {% else %}Este cliente não está nela.{% endif %}</p>
+{% endif %}
+{% include "_origem.html" %}
+
+<section class="grade indicadores" aria-label="Números do cliente">
+  <div class="cartao indicador">
+    <h2>Receita em risco</h2>
+    <p class="valor">{{ cliente.mrr_em_risco|reais }}</p>
+    <p class="texto-suave">por mês</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Risco de cancelar em 60 dias</h2>
+    <p class="valor">{{ porcento1(cliente.risco) }}</p>
+    <p class="texto-suave">estimado pelo modelo</p>
+  </div>
+  <div class="cartao indicador">
+    <h2>Receita mensal</h2>
+    <p class="valor">{{ cliente.mrr|reais }}</p>
+    <p class="texto-suave">na data da análise</p>
+  </div>
+</section>
+
+<div class="coluna">
+<section class="cartao">
+  <h2>Motivo e ação</h2>
+  <p><span class="etiqueta">{{ cliente.furo_principal }}</span></p>
+  {% if fatos %}
+  <ul>{% for fato in fatos %}<li>{{ fato }}</li>{% endfor %}</ul>
+  {% else %}
+  <p>{{ motivo(cliente) }}</p>
+  {% endif %}
+  <p><strong>O que fazer:</strong> {{ cliente.acao_sugerida }}</p>
+  <p class="texto-suave">São os números enviados na análise. A causa precisa ser confirmada com o cliente.</p>
+</section>
+
+<section class="cartao{{ ' cartao-vencido' if vencido }}" id="responsavel">
+  <h2>Responsável e prazo</h2>
+  {% if vencido %}<p><span class="etiqueta etiqueta-vencido">Prazo vencido em {{ acompanhamento.prazo_br }}</span></p>{% endif %}
+  {% set saiu = acompanhamento and acompanhamento.responsavel and not acompanhamento.ativo %}
+  {% if saiu %}<p class="aviso" role="note">{{ acompanhamento.responsavel }} está com o acesso desativado. Escolha outra pessoa.</p>{% endif %}
+  <form method="post" action="/cliente/responsavel?{{ aqui }}">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <div class="filtros">
+      <label class="campo">Responsável
+        <select name="responsavel">
+          <option value="">Ninguém</option>
+          {% if saiu %}<option selected disabled>{{ acompanhamento.responsavel }} (desativado)</option>{% endif %}
+          {% for p in equipe %}<option value="{{ p.id }}"{% if acompanhamento and acompanhamento.responsavel_id == p.id %} selected{% endif %}>{{ p.rotulo }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="campo">Prazo
+        <input type="date" name="prazo" min="2000-01-01" max="2100-12-31" value="{{ acompanhamento.prazo or '' if acompanhamento }}">
+      </label>
+    </div>
+    <button class="botao">Salvar responsável e prazo</button>
+  </form>
+</section>
+
+<section class="cartao" id="situacao">
+  <h2>Situação</h2>
+  <form class="acoes" method="post" action="/clientes/situacao?analise={{ analise_id }}">
+    <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+    <input type="hidden" name="linha" value="{{ linha }}">
+    <input type="hidden" name="voltar" value="cliente">
+    <select name="situacao" aria-label="Situação" class="curto">
+      {% for s in ["nenhuma", "contatado", "resolvido"] %}<option value="{{ s }}"{% if situacao == s %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+    </select>
+    <button class="botao-secundario">Salvar situação</button>
+  </form>
+</section>
+
+<section class="cartao" id="registrar">
+  <h2>Registrar contato</h2>
+  {{ formulario_de_contato("/cliente/contatos?" ~ aqui, usuario.csrf, canais, resultados, max_nota, digitado=digitado) }}
+</section>
+
+<section class="cartao" id="linha-do-tempo">
+  <h2>Linha do tempo</h2>
+  {% if registros %}
+  <ol class="linha-do-tempo">
+    {% for r in registros %}
+    <li>
+      <p><strong>{{ r.quando }}</strong> · {{ r.nome }}{{ " (desativado)" if not r.ativo }}</p>
+      <p>{{ canais.get(r.canal, r.canal) }} · {{ resultados.get(r.resultado, r.resultado) }}</p>
+      {% if r.nota %}<p class="nota">{{ r.nota }}</p>{% endif %}
+      {% if r.usuario_id == usuario.id %}
+      <details>
+        <summary>Excluir este registro</summary>
+        <form method="post" action="/cliente/contatos/{{ r.id }}/excluir?{{ aqui }}">
+          <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+          <button class="botao-perigo">Confirmar exclusão</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if registros|length >= max_historico %}<p class="texto-suave">Mostrando os {{ max_historico }} registros mais novos.</p>{% endif %}
+  {% else %}
+  <p class="texto-suave">Nenhum contato registrado.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

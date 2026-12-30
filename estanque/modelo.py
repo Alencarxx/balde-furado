@@ -10,6 +10,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from estanque.fatos import escolher
 from estanque.regras import JANELA_DIAS, ErroNosDados
 
 # variável -> furo
@@ -188,7 +189,7 @@ def _pontuar(modelo: dict, x: pd.DataFrame) -> tuple[np.ndarray, pd.DataFrame]:
 
 
 def analisar(resultado: Resultado, atuais: pd.DataFrame) -> pd.DataFrame:
-    """Risco e furo principal de cada cliente atual."""
+    """Risco, furo principal e fatos de cada cliente atual."""
     return analisar_com(parametros(resultado.pipeline), atuais)
 
 
@@ -205,6 +206,10 @@ def analisar_com(modelo: dict, atuais: pd.DataFrame) -> pd.DataFrame:
     })
     saida["mrr_em_risco"] = saida["risco"] * saida["mrr"]
     saida["acao_sugerida"] = saida["furo_principal"].map(ACOES)
+    saida["fatos"] = pd.Series(
+        [escolher(cliente, pesos, principal, FUROS) for cliente, pesos, principal
+         in zip(atuais.to_dict("records"), peso.to_dict("records"), furo)],
+        index=atuais.index, dtype=object)
     return saida.sort_values("mrr_em_risco", ascending=False, ignore_index=True)
 
 

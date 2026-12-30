@@ -66,8 +66,8 @@ def test_respostas_cabem_no_limite(cliente_http, con, salvar, demonstracao, codi
 
     baixado = cliente_http.get("/clientes.csv")
     assert baixado.status_code == 200 and "content-length" not in baixado.headers
-    # Aspas dobram no CSV: 254 aspas por código passam do limite e só o streaming resolve.
-    if codigo(0) != "00000".ljust(254, '"'):
+    # Com códigos longos o CSV passa do limite; o streaming é o que resolve.
+    if len(codigo(0)) < 64:
         assert len(baixado.content) < LIMITE
     codigos = _codigos(baixado)
     assert codigos == [codigo(i) for i in range(MUITOS)]  # todos, com o código inteiro
@@ -80,7 +80,7 @@ def test_respostas_cabem_no_limite(cliente_http, con, salvar, demonstracao, codi
 def test_tela_mostra_os_de_maior_receita_em_risco(cliente_http, salvar, demonstracao):
     salvar(_com_clientes(demonstracao, TETO_NA_TELA + 1))
     texto = cliente_http.get("/clientes").text
-    assert "<td>C00000</td>" in texto and f"<td>C{TETO_NA_TELA - 1:05d}</td>" in texto
+    assert ">C00000</a></td>" in texto and f">C{TETO_NA_TELA - 1:05d}</a></td>" in texto
     assert f"C{TETO_NA_TELA:05d}" not in texto
     assert "Mostrando 1.000 de 1.001 clientes" in texto
 

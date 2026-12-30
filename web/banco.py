@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS preferencias (
     usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id),
     tema TEXT NOT NULL DEFAULT 'sistema' CHECK (tema IN ('sistema', 'claro', 'escuro')),
     menu_recolhido INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS passos_dispensados (
+    usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id));
 """
 
 

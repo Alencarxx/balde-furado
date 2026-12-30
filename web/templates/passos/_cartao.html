@@ -1,0 +1,22 @@
+{# Depois da primeira análise: os passos que faltam, ou o botão para trazê-los de volta. #}
+{% from "passos/_lista.html" import lista %}
+{% if passos.faltam %}
+<link rel="stylesheet" href="/static/passos.css">
+{% if passos.dispensado %}
+<form class="passos-reabrir" method="post" action="/primeiros-passos/reabrir">
+  <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+  <button class="botao-secundario">Mostrar os primeiros passos ({{ passos.feitos }} de {{ passos.lista|length }} feitos)</button>
+</form>
+{% else %}
+<section class="cartao passos-compacto" aria-labelledby="faltam">
+  <div class="cabecalho">
+    <h2 id="faltam">Primeiros passos: {{ passos.feitos }} de {{ passos.lista|length }} feitos</h2>
+    <form method="post" action="/primeiros-passos/dispensar">
+      <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
+      <button class="botao-secundario">Dispensar</button>
+    </form>
+  </div>
+  {{ lista(passos.faltam, passos.faltam[0].numero) }}
+</section>
+{% endif %}
+{% endif %}

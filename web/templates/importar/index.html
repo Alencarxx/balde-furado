@@ -7,11 +7,12 @@
   <h1>Importar dados</h1>
   {% if anteriores %}<a class="botao-secundario" href="/atualizar">Só atualizar os clientes atuais</a>{% endif %}
 </div>
+{% include "passos/_ajuda_importar.html" %}
 <form id="envio" method="post" action="/importar" enctype="multipart/form-data"
       data-max-mb="{{ max_corpo_mb }}">
   <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
   <section class="cartao">
-    <h2>1. Baixe os modelos</h2>
+    <h2 id="modelos">1. Baixe os modelos</h2>
     <p>Na aba Dados, substitua os 20 exemplos fictícios pelos seus clientes. A aba Dicionário explica cada coluna.
       Já tem uma planilha sua? Envie como está: o Estanque sugere a correspondência das colunas.</p>
     <p class="acoes">
@@ -27,7 +28,7 @@
     <p class="aviso">Use um código no lugar de nome, e-mail ou CPF. Guardamos apenas o resultado da análise,
       que pode incluir os códigos dos clientes atuais, e os números do modelo. As planilhas e o texto colado
       não são guardados.</p>
-    <h2>3. Verifique e analise</h2>
+    <h2 id="verificar">3. Verifique e analise</h2>
     <p class="texto-suave">Excel (.xlsx) ou CSV, até {{ max_linhas }} clientes por arquivo e {{ max_corpo_mb }} MB por envio.
       No Excel, lemos apenas a primeira aba. A verificação aceita uma tabela de cada vez; a análise usa as duas.</p>
     <p class="texto-suave">Sem salvar arquivo: selecione as células no Excel ou no Google Planilhas, com a linha

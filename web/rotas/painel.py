@@ -1,5 +1,6 @@
 """Painel, lista de clientes, CSV e demonstração."""
 from collections import Counter
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Annotated
@@ -10,10 +11,11 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from estanque.modelo import modelo_utilizavel
 from estanque.relatorio import PRAZO_MODELO_DIAS, relatorio_demonstracao
 from web import analises
-from web.banco import auditar, banco
+from web.banco import auditar, banco, conectar
 from web.formatos import codigo_curto, contexto_do_relatorio, csv_em_partes, inteiro, motivo, porcento1
 from web.paginas import pagina
-from web.seguranca import exigir_cliente, verificar_csrf
+from web.rotas import primeiros_passos
+from web.seguranca import COOKIE, PrecisaEntrar, exigir_cliente, sessao_atual, verificar_csrf
 
 rotas = APIRouter()
 
@@ -98,6 +100,7 @@ def painel(request: Request, analise: AnaliseId = None,
         analise_id=atual["id"] if atual else None,
         descricao=f"Análise de {_rotulo(atual)}" if atual else None,
         anteriores=anteriores, modelo=_origem(atual),
+        passos=primeiros_passos.para_o_painel(con, usuario),
     )
 
 
@@ -106,9 +109,25 @@ def _relatorio_ficticio() -> dict:
     return relatorio_demonstracao()
 
 
+def _voltar_da_demonstracao(request: Request) -> tuple[str, str]:
+    """(endereço, texto do botão). Só abre o banco para quem tem cookie de sessão."""
+    if request.cookies.get(COOKIE):
+        with closing(conectar()) as con:
+            try:
+                usuario = sessao_atual(request, con)
+            except PrecisaEntrar:
+                pass
+            else:
+                if usuario["papel"] == "admin":
+                    return "/admin", "Voltar à administração"
+                return "/painel", "Voltar ao meu painel"
+    return "/entrar", "Entrar"
+
+
 @rotas.get("/demonstracao", include_in_schema=False)
 def demonstracao(request: Request):
-    return _pagina_painel(request, _relatorio_ficticio(), demonstracao=True)
+    return _pagina_painel(request, _relatorio_ficticio(), demonstracao=True,
+                          voltar=_voltar_da_demonstracao(request))
 
 
 @rotas.get("/clientes", include_in_schema=False)

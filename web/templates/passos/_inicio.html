@@ -1,0 +1,15 @@
+{# Painel de quem ainda não tem nenhuma análise. `passos` vem de primeiros_passos.para_o_painel. #}
+{% from "passos/_lista.html" import lista %}
+<link rel="stylesheet" href="/static/passos.css">
+<section class="cartao" aria-labelledby="comece">
+  <h2 id="comece">Comece por aqui</h2>
+  <p class="texto-suave">Cinco passos até o resultado. Os três primeiros são feitos na mesma tela.</p>
+  {{ lista(passos.lista, passos.faltam[0].numero if passos.faltam else 0) }}
+</section>
+<section class="cartao passos-exemplo">
+  <div>
+    <h2>Quer ver antes como fica?</h2>
+    <p class="texto-suave">O exemplo usa dados fictícios. Nada é gravado na sua empresa.</p>
+  </div>
+  <a class="botao-secundario" href="/demonstracao">Ver um exemplo</a>
+</section>

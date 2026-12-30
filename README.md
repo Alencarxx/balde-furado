@@ -47,14 +47,15 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 ## Acompanhamento e resultados
 
 - **Verificar arquivos:** antes de analisar, mostra todos os problemas de uma vez (linha, coluna e como corrigir), sugere a correspondência de colunas, devolve a planilha com as células marcadas e diz o que já dá para entregar. Veja [docs/dados.md](docs/dados.md).
-- **Clientes em risco:** motivo, ação sugerida e marcação de “contatado” ou “resolvido”.
+- **Clientes em risco:** motivo com os números do cliente (queda de acessos, faturas atrasadas, licenças sem uso), ação sugerida e marcação de “contatado” ou “resolvido”.
+- **Página do cliente:** responsável, prazo e linha do tempo dos contatos. Abra pelo código, em qualquer lista.
 - **Relatório para a diretoria:** botão no painel, para imprimir ou salvar em PDF.
 - **Resultados:** 60 dias depois, envie quem cancelou para conferir o acerto e ver a evolução.
 - **Esqueci minha senha:** precisa de e-mail configurado; veja [docs/email-e-dominio.md](docs/email-e-dominio.md).
 
 ## Conta, rotina e outras entradas
 
-- **Esta semana:** quem vale a pena contatar agora, pela receita em risco.
+- **Esta semana:** quem vale a pena contatar agora, pela receita em risco, com os prazos vencidos em destaque e o filtro “só os meus”.
 - **Atualizar clientes:** envie só os clientes atuais, usando o modelo da última análise. Depois de 90 dias, reenvie o histórico.
 - **Simular cliente:** preencha um formulário e veja o risco estimado. Nada é salvo.
 - **Colar células:** dá para colar do Excel ou do Google Planilhas na tela de importar.

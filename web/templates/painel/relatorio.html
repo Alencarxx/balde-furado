@@ -47,11 +47,11 @@
   <h2>Dez clientes com maior receita em risco</h2>
   <div class="tabela-rolagem">
     <table class="tabela">
-      <thead><tr><th>Cliente</th><th class="numero">Receita em risco</th><th class="numero">Risco</th><th>Furo principal</th><th>Situação atual</th></tr></thead>
+      <thead><tr><th>Cliente</th><th class="numero">Receita em risco</th><th class="numero">Risco</th><th>Furo principal e motivo</th><th>Situação atual</th></tr></thead>
       <tbody>
       {% for c in na_tela[:10] %}
-        <tr><td>{{ codigo_curto(c.cliente_id) }}</td><td class="numero">{{ c.mrr_em_risco|reais }}</td>
-          <td class="numero">{{ porcento1(c.risco) }}</td><td>{{ c.furo_principal }}</td>
+        <tr><td><a href="/cliente?analise={{ analise_id }}&amp;linha={{ loop.index0 }}">{{ codigo_curto(c.cliente_id) }}</a></td><td class="numero">{{ c.mrr_em_risco|reais }}</td>
+          <td class="numero">{{ porcento1(c.risco) }}</td><td>{{ c.furo_principal }}<p class="motivo">{{ motivo(c) }}</p></td>
           <td>{{ situacoes.get(c.cliente_id|string, "nenhuma")|capitalize }}</td></tr>
       {% endfor %}
       </tbody>

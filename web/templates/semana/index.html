@@ -1,21 +1,33 @@
 {% extends "base.html" %}
+{% from "_contato.html" import formulario_de_contato %}
 {% block titulo %}Quem atender esta semana | Estanque{% endblock %}
 
-{% macro cliente(c, contatado) %}
-<li class="cartao">
+{% macro cliente(c) %}
+{% set contatado = c.em is not none %}
+{% set vencido = c.dono and c.dono.vencido %}
+{% set voltar = "esta-semana-meus" if meus else "esta-semana" %}
+{% set aqui = "analise=" ~ analise.id ~ "&linha=" ~ c.linha %}
+<li class="cartao{{ ' cartao-vencido' if vencido }}">
   <div class="cabecalho">
-    <h3>{{ codigo_curto(c.cliente_id) }}</h3>
+    <h3 class="codigo-cliente"><a href="/cliente?{{ aqui }}">{{ codigo_curto(c.cliente_id) }}</a></h3>
     <p><strong>{{ c.mrr_em_risco|reais }}</strong> em risco por mês
       <span class="texto-suave">· risco de {{ porcento1(c.risco) }} sobre {{ c.mrr|reais }}</span></p>
   </div>
   <p><span class="etiqueta">{{ c.furo_principal }}</span>
+    {% if vencido %}<span class="etiqueta etiqueta-vencido">Prazo vencido em {{ c.dono.prazo_br }}</span>{% endif %}
     {% if contatado %}<span class="texto-suave">Contatado em {{ c.em }}</span>{% endif %}</p>
   <p class="texto-suave">{{ motivo(c) }}</p>
   <p><strong>O que fazer:</strong> {{ c.acao_sugerida }}</p>
+  {% if c.dono %}
+  <p class="dono">{% if c.dono.responsavel %}Responsável: {{ c.dono.responsavel }}{{ " (desativado)" if not c.dono.ativo }}{% else %}Sem responsável{% endif %}{% if c.dono.prazo and not vencido %} · Prazo: {{ c.dono.prazo_br }}{% endif %}</p>
+  {% endif %}
+  {% if c.ultimo %}
+  <p class="dono texto-suave">Último contato: {{ c.ultimo.quando }}, por {{ c.ultimo.quem }} ({{ c.ultimo.canal }}: {{ c.ultimo.resultado|lower }}).</p>
+  {% endif %}
   <form class="acoes" method="post" action="/clientes/situacao?analise={{ analise.id }}">
     <input type="hidden" name="csrf" value="{{ usuario.csrf }}">
     <input type="hidden" name="linha" value="{{ c.linha }}">
-    <input type="hidden" name="voltar" value="esta-semana">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
     {% if contatado %}
     <button class="botao" name="situacao" value="resolvido">Marcar como resolvido</button>
     <button class="botao-secundario" name="situacao" value="nenhuma">Desfazer contato</button>
@@ -24,6 +36,10 @@
     <button class="botao-secundario" name="situacao" value="resolvido">Marcar como resolvido</button>
     {% endif %}
   </form>
+  <details class="registrar">
+    <summary>Registrar contato</summary>
+    {{ formulario_de_contato("/cliente/contatos?" ~ aqui, usuario.csrf, canais, resultados, max_nota, voltar) }}
+  </details>
 </li>
 {% endmacro %}
 
@@ -43,26 +59,41 @@
   <a class="botao" href="/importar">Importar dados</a>
 </section>
 {% else %}
+<nav class="filtro-dono" aria-label="Quais clientes mostrar">
+  <a href="/esta-semana"{% if not meus %} aria-current="page"{% endif %}>Todos</a>
+  <a href="/esta-semana?meus=1"{% if meus %} aria-current="page"{% endif %}>Só os meus</a>
+</nav>
 <p>Ordem: <strong>receita em risco</strong>, que é a receita mensal do cliente vezes o risco de ele cancelar em 60 dias.
-  Entram os {{ por_semana }} maiores que ainda não foram contatados. Os contatados ficam separados, abaixo,
-  e os resolvidos saem da lista.</p>
+  Quem está com o prazo vencido vem primeiro.
+  {% if meus %}Aparecem só os clientes em que você é responsável.{% else %}Depois entram os {{ por_semana }} maiores que ainda não foram contatados.{% endif %}
+  Os contatados ficam separados, abaixo, e os resolvidos saem da lista.</p>
 {% include "_origem.html" %}
 {% if analise.relatorio.aviso %}<p class="aviso" role="note">{{ analise.relatorio.aviso }}</p>{% endif %}
+
+{% if vencidos %}
+<h2>Prazo vencido ({{ inteiro(total_vencidos) }})</h2>
+<ol class="problemas">
+  {% for c in vencidos %}{{ cliente(c) }}{% endfor %}
+</ol>
+{% if total_vencidos > vencidos|length %}<p class="texto-suave">Mostrando os {{ vencidos|length }} de maior receita em risco.</p>{% endif %}
+{% endif %}
 
 <h2>Para contatar ({{ contatar|length }})</h2>
 {% if contatar %}
 <ol class="problemas">
-  {% for c in contatar %}{{ cliente(c, false) }}{% endfor %}
+  {% for c in contatar %}{{ cliente(c) }}{% endfor %}
 </ol>
 {% if demais %}<p class="texto-suave">Há mais {{ inteiro(demais) }} sem contato, com receita em risco menor, na lista completa.</p>{% endif %}
+{% elif meus %}
+<p>Nenhum cliente seu esperando o primeiro contato. Para assumir um cliente, abra a página dele e escolha você como responsável.</p>
 {% else %}
-<p>Ninguém pendente: todos os clientes com receita em risco já foram contatados ou resolvidos.</p>
+<p>Ninguém pendente: todos os clientes com receita em risco já foram contatados ou resolvidos{% if vencidos %}, ou estão na lista de prazo vencido{% endif %}.</p>
 {% endif %}
 
 {% if contatados %}
 <h2>Já contatados ({{ inteiro(total_contatados) }})</h2>
 <ol class="problemas">
-  {% for c in contatados %}{{ cliente(c, true) }}{% endfor %}
+  {% for c in contatados %}{{ cliente(c) }}{% endfor %}
 </ol>
 {% if total_contatados > contatados|length %}<p class="texto-suave">Mostrando os {{ contatados|length }} de maior receita em risco.</p>{% endif %}
 {% endif %}

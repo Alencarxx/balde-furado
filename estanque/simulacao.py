@@ -68,5 +68,6 @@ def simular(modelo: dict, verificacao: Verificacao) -> dict:
         "mrr_em_risco": float(atual["mrr_em_risco"]),
         "furo_principal": atual["furo_principal"],
         "acao_sugerida": atual["acao_sugerida"],
+        "fatos": atual["fatos"],
         "cenarios": cenarios,
     }

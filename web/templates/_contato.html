@@ -1,0 +1,27 @@
+{# O formulário de um contato, usado na página do cliente e em "Esta semana". #}
+{% macro formulario_de_contato(acao, csrf, canais, resultados, max_nota, voltar="", digitado=none) %}
+<form method="post" action="{{ acao }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
+  <div class="filtros">
+    <label class="campo">Canal
+      <select name="canal" required>
+        <option value="">Escolha</option>
+        {% for valor, nome in canais.items() %}<option value="{{ valor }}"{% if digitado and digitado.canal == valor %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Resultado
+      <select name="resultado" required>
+        <option value="">Escolha</option>
+        {% for valor, nome in resultados.items() %}<option value="{{ valor }}"{% if digitado and digitado.resultado == valor %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label class="campo">Nota (opcional, até {{ max_nota }} caracteres)
+    <textarea name="nota" maxlength="{{ max_nota }}" rows="3">{{ digitado.nota if digitado }}</textarea>
+    <small class="texto-suave">Não escreva dados pessoais, como nomes, e-mails, telefones, CPF ou informações de saúde.</small>
+  </label>
+  <button class="botao">Registrar contato</button>
+  <p class="texto-suave dono">Registrar também marca o cliente como contatado.</p>
+</form>
+{% endmacro %}

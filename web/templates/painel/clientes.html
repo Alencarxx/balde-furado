@@ -75,7 +75,7 @@
         {% set codigo = codigo_curto(c.cliente_id) %}
         {% set estado = situacoes.get(c.cliente_id|string, "nenhuma") if not incorporado else "" %}
         <tr id="linha-{{ loop.index0 }}" data-situacao="{{ estado }}" data-cliente="" data-risco="{{ c.risco }}" data-mrr="{{ c.mrr }}" data-em-risco="{{ c.mrr_em_risco }}" data-furo="{{ c.furo_principal }}">
-          <td>{{ codigo }}</td>
+          <td>{% if incorporado %}{{ codigo }}{% else %}<a href="/cliente?analise={{ analise_id }}&amp;linha={{ loop.index0 }}">{{ codigo }}</a>{% endif %}</td>
           <td class="numero">{{ c.mrr_em_risco|reais }}</td>
           <td class="numero">{{ porcento1(c.risco) }}</td>
           <td class="numero">{{ c.mrr|reais }}</td>
@@ -90,7 +90,12 @@
               {% for s in opcoes %}<option value="{{ s }}"{% if estado == s %} selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
             </select>
             <button class="botao-secundario">Salvar</button>
-          </form></td>
+          </form>
+          {% set dono = acompanhamentos.get(c.cliente_id|string) %}
+          {% if dono %}
+          <p class="dono">{% if dono.responsavel %}Responsável: {{ dono.responsavel }}{{ " (desativado)" if not dono.ativo }}<br>{% endif %}
+            {% if dono.prazo %}Prazo: {{ dono.prazo_br }}{% if dono.vencido and estado != "resolvido" %} <span class="etiqueta etiqueta-vencido">vencido</span>{% endif %}{% endif %}</p>
+          {% endif %}</td>
           {% endif %}
         </tr>
         {% endfor %}

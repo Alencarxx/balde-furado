@@ -48,6 +48,16 @@ CREATE TABLE IF NOT EXISTS preferencias (
     usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id),
     tema TEXT NOT NULL DEFAULT 'sistema' CHECK (tema IN ('sistema', 'claro', 'escuro')),
     menu_recolhido INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS responsaveis (
+    empresa_id BIGINT NOT NULL REFERENCES empresas(id), cliente_id TEXT NOT NULL,
+    responsavel_id BIGINT REFERENCES usuarios(id), prazo TEXT,
+    atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (empresa_id, cliente_id));
+CREATE TABLE IF NOT EXISTS contatos (
+    id {id} PRIMARY KEY, empresa_id BIGINT NOT NULL REFERENCES empresas(id), cliente_id TEXT NOT NULL,
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id), canal TEXT NOT NULL, resultado TEXT NOT NULL,
+    nota TEXT NOT NULL DEFAULT '', criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS contatos_por_cliente ON contatos (empresa_id, cliente_id);
 """
 
 

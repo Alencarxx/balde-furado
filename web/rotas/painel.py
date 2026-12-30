@@ -1,6 +1,6 @@
 """Painel, lista de clientes, CSV e demonstração."""
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Annotated
 
@@ -9,29 +9,29 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 
 from estanque.modelo import modelo_utilizavel
 from estanque.relatorio import PRAZO_MODELO_DIAS, relatorio_demonstracao
-from web import analises
+from web import analises, contatos
 from web.banco import auditar, banco
+from web.contatos import BRASILIA
 from web.formatos import codigo_curto, contexto_do_relatorio, csv_em_partes, inteiro, motivo, porcento1
 from web.paginas import pagina
 from web.seguranca import exigir_cliente, verificar_csrf
 
 rotas = APIRouter()
 
-BRASILIA = timezone(timedelta(hours=-3))  # sem horário de verão desde 2019
 ORIGENS = {"arquivo": "arquivo", "api": "API"}
 AnaliseId = Annotated[int | None, Query(ge=1, le=2**63 - 1)]
 POR_SEMANA = 10  # quantos clientes sem contato entram na lista da semana
 MAX_CONTATADOS = 50
 
 
-def _data(criada_em: str) -> str:
+def data_hora(criada_em: str) -> str:
     """O banco grava em UTC."""
     quando = datetime.fromisoformat(criada_em).replace(tzinfo=timezone.utc)
     return quando.astimezone(BRASILIA).strftime("%d/%m/%Y às %H:%M")
 
 
 def _rotulo(analise) -> str:
-    return f"{_data(analise['criada_em'])} · {ORIGENS.get(analise['origem'], analise['origem'])}"
+    return f"{data_hora(analise['criada_em'])} · {ORIGENS.get(analise['origem'], analise['origem'])}"
 
 
 def _buscar(con, empresa_id: int, analise_id: int | None) -> dict | None:
@@ -40,6 +40,15 @@ def _buscar(con, empresa_id: int, analise_id: int | None) -> dict | None:
     if analise is None and analise_id is not None:
         raise HTTPException(404, "Análise não encontrada.")
     return analise
+
+
+def buscar_cliente(con, empresa_id: int, analise_id: int, linha: int) -> tuple[dict, dict]:
+    """(análise, cliente) pela posição na lista salva, que identifica qualquer código. Senão, 404."""
+    analise = _buscar(con, empresa_id, analise_id)
+    previsao = analise["relatorio"]["previsao"]
+    if not previsao or linha >= len(previsao["clientes"]):
+        raise HTTPException(404, "Cliente não encontrado.")
+    return analise, previsao["clientes"][linha]
 
 
 def ultima_com_previsao(con, empresa_id: int) -> dict | None:
@@ -119,6 +128,7 @@ def clientes(request: Request, analise: AnaliseId = None,
     return pagina(
         request, "painel/clientes.html", usuario=usuario, relatorio=relatorio,
         situacoes=_situacoes(con, usuario["empresa_id"]),
+        acompanhamentos=contatos.acompanhamentos(con, usuario["empresa_id"]),
         analise_id=atual["id"] if atual else None,
         descricao=f"Análise de {_rotulo(atual)}" if atual else None,
         modelo=_origem(atual),
@@ -145,12 +155,7 @@ def alterar_situacao(analise: Annotated[int, Query(ge=1, le=2**63 - 1)],
                      voltar: Annotated[str, Form()] = "",
                      usuario=Depends(exigir_cliente), con=Depends(banco)):
     empresa = usuario["empresa_id"]
-    atual = _buscar(con, empresa, analise)
-    previsao = atual["relatorio"]["previsao"]
-    if not previsao or linha >= len(previsao["clientes"]):
-        raise HTTPException(404, "Cliente não encontrado.")
-    # A posição na análise salva identifica até códigos abreviados na tela.
-    codigo = str(previsao["clientes"][linha]["cliente_id"])
+    codigo = str(buscar_cliente(con, empresa, analise, linha)[1]["cliente_id"])
     if situacao == "nenhuma":
         con.execute("DELETE FROM acompanhamento WHERE empresa_id = ? AND cliente_id = ?",
                     (empresa, codigo))
@@ -166,15 +171,18 @@ def alterar_situacao(analise: Annotated[int, Query(ge=1, le=2**63 - 1)],
         raise HTTPException(400, "Situação inválida.")
     auditar(con, "acompanhamento", usuario["id"], empresa, situacao)
     # Só destinos fixos: o formulário não escolhe o endereço.
-    destino = "/esta-semana" if voltar == "esta-semana" else f"/clientes?analise={analise}#linha-{linha}"
+    destinos = {"esta-semana": "/esta-semana", "esta-semana-meus": "/esta-semana?meus=1",
+                "cliente": f"/cliente?analise={analise}&linha={linha}#situacao"}
+    destino = destinos.get(voltar, f"/clientes?analise={analise}#linha-{linha}")
     return RedirectResponse(destino, status_code=303)
 
 
 @rotas.get("/esta-semana", include_in_schema=False)
-def esta_semana(request: Request, usuario=Depends(exigir_cliente), con=Depends(banco)):
+def esta_semana(request: Request, meus: bool = False,
+                usuario=Depends(exigir_cliente), con=Depends(banco)):
     empresa = usuario["empresa_id"]
     atual = ultima_com_previsao(con, empresa)
-    contexto = {"usuario": usuario, "analise": atual, "por_semana": POR_SEMANA,
+    contexto = {"usuario": usuario, "analise": atual, "por_semana": POR_SEMANA, "meus": meus,
                 "codigo_curto": codigo_curto, "porcento1": porcento1, "inteiro": inteiro, "motivo": motivo}
     if atual is None:
         return pagina(request, "semana/index.html", tem_analises=bool(analises.listar(con, empresa, 1)),
@@ -182,22 +190,37 @@ def esta_semana(request: Request, usuario=Depends(exigir_cliente), con=Depends(b
     marcas = {linha["cliente_id"]: linha for linha in con.execute(
         "SELECT cliente_id, situacao, atualizado_em FROM acompanhamento WHERE empresa_id = ?", (empresa,)
     ).fetchall()}
-    contatar, contatados, resolvidos = [], [], 0
+    donos, ultimos = contatos.acompanhamentos(con, empresa), contatos.ultimos(con, empresa)
+    vencidos, contatar, contatados, resolvidos = [], [], [], 0
     # O relatório já vem ordenado da maior para a menor receita em risco.
     for posicao, cliente in enumerate(atual["relatorio"]["previsao"]["clientes"]):
-        marca = marcas.get(str(cliente["cliente_id"]))
-        if marca is None:
-            if cliente["mrr_em_risco"] > 0:
-                contatar.append({**cliente, "linha": posicao})
-        elif marca["situacao"] == "contatado":
-            contatados.append({**cliente, "linha": posicao, "em": _data(marca["atualizado_em"])[:10]})
-        else:
+        codigo = str(cliente["cliente_id"])
+        marca, dono = marcas.get(codigo), donos.get(codigo)
+        if meus and not (dono and dono["responsavel_id"] == usuario["id"]):
+            continue
+        if marca and marca["situacao"] == "resolvido":
             resolvidos += 1
+            continue
+        ultimo = ultimos.get(codigo)
+        item = {**cliente, "linha": posicao, "dono": dono,
+                "em": data_hora(marca["atualizado_em"])[:10] if marca else None,
+                "ultimo": ultimo and {
+                    "quando": data_hora(ultimo["criado_em"]), "quem": ultimo["nome"],
+                    "canal": contatos.CANAIS.get(ultimo["canal"], ultimo["canal"]),
+                    "resultado": contatos.RESULTADOS.get(ultimo["resultado"], ultimo["resultado"])}}
+        if dono and dono["vencido"]:  # aparece mesmo que não esteja entre os maiores
+            vencidos.append(item)
+        elif marca:
+            contatados.append(item)
+        elif cliente["mrr_em_risco"] > 0 or meus:
+            contatar.append(item)
+    limite = MAX_CONTATADOS if meus else POR_SEMANA
     return pagina(
-        request, "semana/index.html", contatar=contatar[:POR_SEMANA],
-        demais=max(0, len(contatar) - POR_SEMANA), contatados=contatados[:MAX_CONTATADOS],
-        total_contatados=len(contatados), resolvidos=resolvidos, descricao=_rotulo(atual),
-        modelo=origem_do_modelo(atual), **contexto,
+        request, "semana/index.html", contatar=contatar[:limite],
+        demais=max(0, len(contatar) - limite), contatados=contatados[:MAX_CONTATADOS],
+        total_contatados=len(contatados), vencidos=vencidos[:MAX_CONTATADOS], total_vencidos=len(vencidos),
+        resolvidos=resolvidos, descricao=_rotulo(atual), modelo=origem_do_modelo(atual),
+        canais=contatos.CANAIS, resultados=contatos.RESULTADOS, max_nota=contatos.MAX_NOTA, **contexto,
     )
 
 

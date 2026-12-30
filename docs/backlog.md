@@ -34,14 +34,20 @@ Situação: **Pronto** (implementado e testado), **Próximo**, **Depois**.
 | N3 | Simular um cliente por formulário | Testa uma conta e vê o que muda o risco |
 | A3 | Lista "quem atender esta semana" | Começa o dia pelo que vale mais |
 
+## Acompanhamento e primeiro acesso (Pronto, falta validar com cliente)
+
+| # | Item | O cliente ganha |
+|---|---|---|
+| A1 | Motivo com números do cliente ("acessos caíram 60%") | Sabe o que dizer na ligação |
+| A2 | Responsável, prazo e histórico de contatos por cliente | O time não esquece nem duplica contato |
+| T3 | Passo a passo na primeira entrada | Chega ao primeiro resultado sem ajuda |
+
 ## 3. Agir sobre o risco
 
 Prontos, falta validar com cliente:
 
 | # | Item | O cliente ganha |
 |---|---|---|
-| A1 | Motivo com números do cliente ("acessos caíram 60%") | Sabe o que dizer na ligação |
-| A2 | Responsável, prazo e histórico de contatos por cliente | O time não esquece nem duplica contato |
 
 Próximos:
 
@@ -56,7 +62,6 @@ Próximos:
 |---|---|---|
 | T1 | Integrações com cobrança, CRM e suporte | Para de montar planilha |
 | T2 | Histórico montado a partir de envios mensais | Não precisa reconstruir o passado à mão |
-| T3 | Passo a passo na primeira entrada | Chega ao primeiro resultado sem ajuda |
 
 ## 5. Confiança e segurança (Depois, etapa própria)
 

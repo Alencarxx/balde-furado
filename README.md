@@ -61,3 +61,6 @@ Dados de clientes ficam fora do Git: `.gitignore` bloqueia a pasta `dados/` e ar
 - **Colar células:** dá para colar do Excel ou do Google Planilhas na tela de importar.
 - **Configurações:** nome, e-mail, senha, tema e sessões. O menu pode ser recolhido.
 
+- **Página do cliente:** motivo com números, responsável, prazo e histórico de contatos.
+- **Primeiro acesso:** o painel mostra o passo a passo até o primeiro resultado.
+
